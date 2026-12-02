@@ -1,5 +1,13 @@
 # GachaHub v0.19.0 (in Arbeit)
 
+## Spiele verschieben (z. B. auf eine andere SSD)
+- Neu im •••-Menü: **📦 Spiel verschieben…** – Zielordner wählen, GachaHub zeigt Größe und freien Platz
+  und verschiebt das Spiel. Alle gespeicherten Pfade (Installation, EXE, Mod-Ordner) werden angepasst.
+- Gleiches Laufwerk: sofort (Umbenennen). Anderes Laufwerk: alles wird mit Fortschrittsanzeige kopiert und
+  geprüft, erst danach wird der alte Ordner gelöscht. Abbrechen jederzeit möglich – bei Abbruch oder Fehler
+  bleibt das Spiel unverändert am alten Ort.
+- Steam-Spiele werden in Steam verschoben (Hinweis in GachaHub).
+
 ## Arknights & Arknights: Endfield direkt herunterladen
 - **Arknights (Global/EN):** über die offizielle Yostar-Launcher-API (signierte Anfragen) – Datei für Datei
   mit CRC-64-Prüfsumme, fortsetzbar; Updates laden nur geänderte Dateien, „Dateien prüfen“ repariert.

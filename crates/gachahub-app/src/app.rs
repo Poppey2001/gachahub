@@ -154,7 +154,7 @@ pub struct GachaHubApp {
     pub settings_tab: SettingsTab,
     pub settings_game: String,
     /// Executable path whose icon was last requested, per game.
-    exe_icon_source: HashMap<String, String>,
+    pub exe_icon_source: HashMap<String, String>,
     /// Installed game version per game (read from disk).
     pub installed_versions: HashMap<String, String>,
     /// Latest version reported by the provider.
@@ -176,6 +176,10 @@ pub struct GachaHubApp {
     pub sessions: HashMap<String, std::sync::Arc<gachahub_core::session::GameSession>>,
     /// Game whose uninstall confirmation dialog is open.
     pub uninstall_confirm: Option<String>,
+    /// "Move game" confirmation dialog.
+    pub move_dialog: Option<crate::pages::mover::MoveDialog>,
+    /// Games currently being moved.
+    pub moving: HashMap<String, crate::pages::mover::MoveJob>,
     /// Text field for new mod profile names.
     pub mod_profile_input: String,
     /// Installed Steam games (local scan).
@@ -319,6 +323,8 @@ impl GachaHubApp {
             startup_exe: std::env::current_exe().ok(),
             sessions: HashMap::new(),
             uninstall_confirm: None,
+            move_dialog: None,
+            moving: HashMap::new(),
             mod_profile_input: String::new(),
             steam_apps: Vec::new(),
             steam_watch_until: 0.0,
@@ -338,6 +344,16 @@ impl GachaHubApp {
                 "mods" => Section::Mods,
                 "runners" => Section::Runners,
                 "settings" => Section::Settings,
+                "move" => {
+                    let gid = app.cfg.selected_game.clone();
+                    app.move_dialog = Some(crate::pages::mover::MoveDialog {
+                        source: gachahub_core::expand_user(&app.cfg.resolved(&gid).install_path),
+                        target: std::path::PathBuf::from("/mnt/ssd2/Games").join(&gid),
+                        info: Some((84_300_000_000, Some(512_000_000_000))),
+                        game_id: gid,
+                    });
+                    Section::Game
+                }
                 "editions" => {
                     app.edition_picker = Some("gfl2".into());
                     app.cfg.selected_game = "gfl2".into();
@@ -1026,6 +1042,18 @@ impl GachaHubApp {
                         self.on_official_detected(&game_id, dir, exe);
                     }
                 }
+                Msg::MoveInfo(game_id, size, free) => {
+                    if let Some(d) = self.move_dialog.as_mut().filter(|d| d.game_id == game_id) {
+                        d.info = Some((size, free));
+                    }
+                }
+                Msg::MoveProgress(game_id, done, total) => {
+                    if let Some(job) = self.moving.get_mut(&game_id) {
+                        job.done = done;
+                        job.total = total;
+                    }
+                }
+                Msg::Moved(game_id, old, res) => self.on_moved(&game_id, old, res),
                 Msg::SteamApps(apps) => {
                     self.steam_apps = apps;
                     self.link_steam_games();
@@ -1190,6 +1218,7 @@ impl GachaHubApp {
         let s = path.to_string_lossy().into_owned();
         match target {
             PickTarget::GameInstallPath(id) => self.cfg.game_mut(&id).install_path = Some(s),
+            PickTarget::MoveGame(id) => self.on_move_target(&id, path.clone()),
             PickTarget::ImportExisting(id) => {
                 self.import_existing(&id, &path);
                 self.refresh_installed_versions();
@@ -1898,6 +1927,9 @@ impl eframe::App for GachaHubApp {
         }
         if self.edition_picker.is_some() {
             self.edition_modal(&ctx);
+        }
+        if self.move_dialog.is_some() {
+            self.move_modal(&ctx);
         }
         self.toasts_ui(&ctx);
 

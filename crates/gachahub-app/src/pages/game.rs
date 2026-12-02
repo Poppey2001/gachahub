@@ -338,9 +338,18 @@ impl GachaHubApp {
                         let steam_only = !downloadable && !official && !game.steam_names.is_empty();
                         let installer = self.installer_progress.get(&game.id).copied();
                         let watching = self.official_watch.contains_key(&game.id);
+                        let moving = self.moving.get(&game.id).map(|j| (j.done, j.total));
                         let installer_label;
                         let update_label;
-                        let (icon, label) = if launch_busy {
+                        let moving_label;
+                        let (icon, label) = if let Some((done, total)) = moving {
+                            moving_label = if total > 0 {
+                                format!("{} {:.0}%", tr("VERSCHIEBEN", "MOVING"), done as f64 * 100.0 / total as f64)
+                            } else {
+                                tr("VERSCHIEBEN…", "MOVING…").to_string()
+                            };
+                            ("📦", moving_label.as_str())
+                        } else if launch_busy {
                             ("⏳", tr("Startet…", "Starting…"))
                         } else if install_busy {
                             ("⏳", tr("Vorbereiten…", "Preparing…"))
@@ -371,8 +380,19 @@ impl GachaHubApp {
                         };
                         let resp = ui.add(
                             CtaButton::new(icon, label, a, b)
-                                .enabled(!install_busy && !launch_busy && !running && installer.is_none()),
+                                .enabled(
+                                    !install_busy
+                                        && !launch_busy
+                                        && !running
+                                        && installer.is_none()
+                                        && moving.is_none(),
+                                ),
                         );
+                        if moving.is_some()
+                            && theme::ghost_button(ui, "✖", tr("Verschieben abbrechen", "Cancel move")).clicked()
+                        {
+                            self.cancel_move(&game.id);
+                        }
                         let resp = if watching && !installed {
                             resp.on_hover_text(tr(
                                 "GachaHub sucht im Hintergrund nach der fertigen Installation.",
@@ -870,6 +890,16 @@ impl GachaHubApp {
                 self.section = Section::Settings;
             }
             if installed {
+                if ui
+                    .button(tr("📦  Spiel verschieben…", "📦  Move game…"))
+                    .on_hover_text(tr(
+                        "Auf ein anderes Laufwerk oder in einen anderen Ordner verschieben – alle Pfade werden angepasst.",
+                        "Move to another drive or folder – all paths are updated.",
+                    ))
+                    .clicked()
+                {
+                    self.pick_move_target(&game.id);
+                }
                 ui.separator();
                 if ui
                     .button(tr("🗑  Deinstallieren…", "🗑  Uninstall…"))

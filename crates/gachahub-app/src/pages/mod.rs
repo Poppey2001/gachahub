@@ -3,6 +3,7 @@ mod downloads;
 mod editions;
 pub mod game;
 mod mods;
+pub mod mover;
 mod runners;
 mod settings;
 

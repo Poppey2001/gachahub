@@ -15,6 +15,7 @@ pub mod kuro;
 pub mod launcher;
 pub mod mod_manager;
 pub mod mods;
+pub mod mover;
 pub mod official;
 pub mod official_icons;
 pub mod platform;

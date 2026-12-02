@@ -1438,5 +1438,97 @@
  "GachaHub downloads Arknights: Endfield (Global) from Gryphline's official launcher servers as a split archive with MD5 checks. Needs free space for the archive plus the game during installation.": {
   "es": "GachaHub descarga Arknights: Endfield (Global) de los servidores oficiales del launcher de Gryphline como archivo dividido con comprobación MD5. Durante la instalación se necesita espacio para el archivo y el juego.",
   "fr": "GachaHub télécharge Arknights: Endfield (Global) depuis les serveurs officiels du launcher Gryphline sous forme d'archive découpée avec vérification MD5. L'installation nécessite de l'espace pour l'archive et le jeu."
+ },
+ "MOVING": {
+  "es": "MOVIENDO",
+  "fr": "DÉPLACEMENT"
+ },
+ "MOVING…": {
+  "es": "MOVIENDO…",
+  "fr": "DÉPLACEMENT…"
+ },
+ "Cancel move": {
+  "es": "Cancelar traslado",
+  "fr": "Annuler le déplacement"
+ },
+ "📦  Move game…": {
+  "es": "📦  Mover juego…",
+  "fr": "📦  Déplacer le jeu…"
+ },
+ "Move to another drive or folder – all paths are updated.": {
+  "es": "Mover a otra unidad o carpeta: todas las rutas se actualizan.",
+  "fr": "Déplacer vers un autre disque ou dossier – tous les chemins sont mis à jour."
+ },
+ "Move Steam games in Steam: Properties → Installed Files → Move install folder.": {
+  "es": "Los juegos de Steam se mueven en Steam: Propiedades → Archivos instalados → Mover carpeta de instalación.",
+  "fr": "Déplacez les jeux Steam dans Steam : Propriétés → Fichiers installés → Déplacer le dossier d'installation."
+ },
+ "Close the game first.": {
+  "es": "Cierra primero el juego.",
+  "fr": "Fermez d'abord le jeu."
+ },
+ "Wait until the download has finished.": {
+  "es": "Espera a que termine la descarga.",
+  "fr": "Attendez la fin du téléchargement."
+ },
+ "Already being moved.": {
+  "es": "Ya se está moviendo.",
+  "fr": "Déplacement déjà en cours."
+ },
+ "choose new location (e.g. another SSD)": {
+  "es": "elige la nueva ubicación (p. ej. otro SSD)",
+  "fr": "choisir le nouvel emplacement (p. ex. un autre SSD)"
+ },
+ "Move cancelled – the game stayed where it was.": {
+  "es": "Traslado cancelado: el juego se quedó donde estaba.",
+  "fr": "Déplacement annulé – le jeu est resté à son emplacement."
+ },
+ "Move failed": {
+  "es": "Error al mover",
+  "fr": "Échec du déplacement"
+ },
+ "moved to": {
+  "es": "movido a",
+  "fr": "déplacé vers"
+ },
+ "MOVE GAME": {
+  "es": "MOVER JUEGO",
+  "fr": "DÉPLACER LE JEU"
+ },
+ "From": {
+  "es": "Desde",
+  "fr": "De"
+ },
+ "To": {
+  "es": "A",
+  "fr": "Vers"
+ },
+ "Measuring size…": {
+  "es": "Calculando tamaño…",
+  "fr": "Calcul de la taille…"
+ },
+ "Size": {
+  "es": "Tamaño",
+  "fr": "Taille"
+ },
+ "Free on target": {
+  "es": "Libre en el destino",
+  "fr": "Libre sur la cible"
+ },
+ "⚠ Not enough space on the target (only matters if it is a different drive).": {
+  "es": "⚠ No hay suficiente espacio en el destino (solo importa si es otra unidad).",
+  "fr": "⚠ Pas assez d'espace sur la cible (uniquement s'il s'agit d'un autre disque)."
+ },
+ "Free space unknown": {
+  "es": "Espacio libre desconocido",
+  "fr": "Espace libre inconnu"
+ },
+ "On the same drive this is instant. To another drive everything is copied and checked – only then is the old folder deleted. If cancelled or something fails, the game stays where it was.": {
+  "es": "En la misma unidad es instantáneo. A otra unidad se copia y comprueba todo, y solo entonces se borra la carpeta antigua. Si se cancela o algo falla, el juego se queda donde estaba.",
+  "fr": "Sur le même disque, c'est instantané. Vers un autre disque, tout est copié et vérifié – l'ancien dossier n'est supprimé qu'ensuite. En cas d'annulation ou d'erreur, le jeu reste à son emplacement."
+ },
+ "📦  Move": {
+  "es": "📦  Mover",
+  "fr": "📦  Déplacer"
  }
 }
