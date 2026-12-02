@@ -1,4 +1,4 @@
-# GachaHub v0.19.0 (in Arbeit)
+# GachaHub v0.19.0 — Arknights, Endfield, offizielle Icons & Spiele verschieben
 
 ## Spiele verschieben (z. B. auf eine andere SSD)
 - Neu im •••-Menü: **📦 Spiel verschieben…** – Zielordner wählen, GachaHub zeigt Größe und freien Platz
