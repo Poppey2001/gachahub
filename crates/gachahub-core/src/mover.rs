@@ -56,14 +56,37 @@ pub fn free_space(path: &Path) -> Option<u64> {
         .map(|d| d.available_space())
 }
 
+/// Canonical form of a path that may not exist yet: the closest existing
+/// ancestor is canonicalised and the rest appended. Keeps comparisons valid
+/// on Windows, where canonical paths carry a `\\?\` prefix.
+fn canon(p: &Path) -> PathBuf {
+    let mut rest = Vec::new();
+    let mut cur = p.to_path_buf();
+    loop {
+        if let Ok(c) = fs::canonicalize(&cur) {
+            return rest
+                .iter()
+                .rev()
+                .fold(c, |acc: PathBuf, part| acc.join(part));
+        }
+        match (cur.file_name().map(|n| n.to_os_string()), cur.parent()) {
+            (Some(name), Some(parent)) => {
+                rest.push(name);
+                cur = parent.to_path_buf();
+            }
+            _ => return p.to_path_buf(),
+        }
+    }
+}
+
 /// Checks before moving: source exists, target is free and not inside the source.
 pub fn check(source: &Path, dest: &Path) -> Result<(), String> {
     if !source.is_dir() {
         return Err(format!("{} does not exist", source.display()));
     }
-    let src = fs::canonicalize(source).unwrap_or_else(|_| source.to_path_buf());
+    let src = canon(source);
     let parent = dest.parent().ok_or("invalid target folder")?;
-    let parent_c = fs::canonicalize(parent).unwrap_or_else(|_| parent.to_path_buf());
+    let parent_c = canon(parent);
     if parent_c.starts_with(&src) {
         return Err("the target folder is inside the game folder".into());
     }
@@ -299,8 +322,8 @@ mod tests {
                 old,
                 new
             )
-            .as_deref(),
-            Some("/ssd2/genshin/Genshin Impact game/GenshinImpact.exe")
+            .map(PathBuf::from),
+            Some(new.join("Genshin Impact game").join("GenshinImpact.exe"))
         );
         assert_eq!(rebase("/elsewhere/Mods", old, new), None);
     }
