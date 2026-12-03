@@ -525,19 +525,21 @@ impl GachaHubApp {
                                     .color(theme::FAINT)
                                     .extra_letter_spacing(1.4),
                             );
-                            let path = if installed {
-                                resolved.executable_path.clone()
-                            } else {
-                                resolved.install_path.clone()
-                            };
-                            ui.add(
+                            let label = ui.add(
                                 egui::Label::new(
-                                    RichText::new(path)
+                                    RichText::new(&resolved.install_path)
                                         .font(theme::font(12.5))
                                         .color(theme::TEXT_DIM),
                                 )
                                 .truncate(),
                             );
+                            if installed {
+                                label.on_hover_text(format!(
+                                    "{}: {}",
+                                    tr("Spiel-EXE", "Game executable"),
+                                    resolved.executable_path
+                                ));
+                            }
                         });
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             if ui

@@ -178,6 +178,8 @@ pub struct GachaHubApp {
     pub uninstall_confirm: Option<String>,
     /// "Move game" confirmation dialog.
     pub move_dialog: Option<crate::pages::mover::MoveDialog>,
+    /// "Where to install" dialog.
+    pub install_dialog: Option<crate::pages::install_dialog::InstallDialog>,
     /// Games currently being moved.
     pub moving: HashMap<String, crate::pages::mover::MoveJob>,
     /// Text field for new mod profile names.
@@ -324,6 +326,7 @@ impl GachaHubApp {
             sessions: HashMap::new(),
             uninstall_confirm: None,
             move_dialog: None,
+            install_dialog: None,
             moving: HashMap::new(),
             mod_profile_input: String::new(),
             steam_apps: Vec::new(),
@@ -344,6 +347,11 @@ impl GachaHubApp {
                 "mods" => Section::Mods,
                 "runners" => Section::Runners,
                 "settings" => Section::Settings,
+                "install" => {
+                    let gid = app.cfg.selected_game.clone();
+                    app.open_install_dialog(&gid);
+                    Section::Game
+                }
                 "move" => {
                     let gid = app.cfg.selected_game.clone();
                     app.move_dialog = Some(crate::pages::mover::MoveDialog {
@@ -1042,6 +1050,7 @@ impl GachaHubApp {
                         self.on_official_detected(&game_id, dir, exe);
                     }
                 }
+                Msg::InstallFree(game_id, path, free) => self.on_install_free(&game_id, path, free),
                 Msg::MoveInfo(game_id, size, free) => {
                     if let Some(d) = self.move_dialog.as_mut().filter(|d| d.game_id == game_id) {
                         d.info = Some((size, free));
@@ -1219,6 +1228,7 @@ impl GachaHubApp {
         match target {
             PickTarget::GameInstallPath(id) => self.cfg.game_mut(&id).install_path = Some(s),
             PickTarget::MoveGame(id) => self.on_move_target(&id, path.clone()),
+            PickTarget::InstallLocation(id) => self.on_install_location(&id, path.clone()),
             PickTarget::ImportExisting(id) => {
                 self.import_existing(&id, &path);
                 self.refresh_installed_versions();
@@ -1363,7 +1373,12 @@ impl GachaHubApp {
             self.edition_picker = Some(game_id.to_string());
             return;
         }
-        self.start_job(game_id, JobKind::Install);
+        // a started download continues where it is; a fresh install asks where to go
+        if self.partial_installs.contains(game_id) {
+            self.start_job(game_id, JobKind::Install);
+        } else {
+            self.open_install_dialog(game_id);
+        }
     }
 
     /// Install, update or verify a game (see `download_manager`).
@@ -1930,6 +1945,9 @@ impl eframe::App for GachaHubApp {
         }
         if self.move_dialog.is_some() {
             self.move_modal(&ctx);
+        }
+        if self.install_dialog.is_some() {
+            self.install_modal(&ctx);
         }
         self.toasts_ui(&ctx);
 

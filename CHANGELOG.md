@@ -1,3 +1,16 @@
+# GachaHub v0.20.0 (in Arbeit)
+
+## Installationsort wählen
+- Ein Klick auf **INSTALLIEREN** öffnet jetzt ein Fenster: Installationsordner ändern (Textfeld oder
+  „📁 Ändern…“), freier Platz auf dem Laufwerk (Warnung unter 30 GB), optional als Standard für weitere
+  Spiele merken. Bei GFL2 erscheint es nach der Versionswahl. Ein angefangener Download wird ohne
+  Nachfrage fortgesetzt.
+- Die Zeile „Installationspfad“ zeigt jetzt immer den Ordner (die EXE steht im Tooltip).
+
+## Behoben
+- Unter Windows standen bei über Steam erkannten Spielen Pfade wie `\\?\F:\SteamLibrary\…` – das Präfix
+  wird entfernt, auch in bereits gespeicherten Einstellungen.
+
 # GachaHub v0.19.0 — Arknights, Endfield, offizielle Icons & Spiele verschieben
 
 ## Spiele verschieben (z. B. auf eine andere SSD)

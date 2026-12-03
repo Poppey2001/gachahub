@@ -49,7 +49,7 @@ impl GachaHubApp {
         }
         gs.edition = Some(edition.to_string());
         self.dirty_now();
-        self.start_job(game_id, gachahub_core::download_manager::JobKind::Install);
+        self.open_install_dialog(game_id);
     }
 
     /// Download and run the official installer of `edition`.

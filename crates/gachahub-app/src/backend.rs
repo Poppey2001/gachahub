@@ -26,6 +26,7 @@ pub enum PickTarget {
     GameInstallPath(String),
     ImportExisting(String),
     MoveGame(String),
+    InstallLocation(String),
     GameExecutable(String),
     GamePrefix(String),
     GameRunnerPath(String),
@@ -57,6 +58,8 @@ pub enum Msg {
     OfficialDetected(String, Option<(PathBuf, PathBuf)>),
     /// (game, size in bytes, free space on the target drive)
     MoveInfo(String, u64, Option<u64>),
+    /// (game, path, free space on its drive) for the install dialog
+    InstallFree(String, String, Option<u64>),
     MoveProgress(String, u64, u64),
     /// (game, old folder, new folder or error)
     Moved(String, PathBuf, Result<PathBuf, String>),

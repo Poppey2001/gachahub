@@ -2,6 +2,7 @@ mod catalog;
 mod downloads;
 mod editions;
 pub mod game;
+pub mod install_dialog;
 mod mods;
 pub mod mover;
 mod runners;

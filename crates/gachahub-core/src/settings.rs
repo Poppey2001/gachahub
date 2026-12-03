@@ -427,10 +427,25 @@ impl Config {
 
     pub fn load() -> Self {
         let path = Self::path();
-        fs::read_to_string(&path)
+        let mut cfg: Config = fs::read_to_string(&path)
             .ok()
             .and_then(|raw| serde_json::from_str(&raw).ok())
-            .unwrap_or_default()
+            .unwrap_or_default();
+        // older versions stored Windows verbatim paths (`\\?\F:\…`)
+        for gs in cfg.games.values_mut() {
+            for p in [
+                &mut gs.install_path,
+                &mut gs.executable_path,
+                &mut gs.mod_library_path,
+                &mut gs.active_mods_path,
+            ]
+            .into_iter()
+            .flatten()
+            {
+                *p = crate::clean_path_str(p);
+            }
+        }
+        cfg
     }
 
     pub fn save(&self) -> Result<(), String> {

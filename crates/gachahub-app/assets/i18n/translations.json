@@ -1530,5 +1530,29 @@
  "📦  Move": {
   "es": "📦  Mover",
   "fr": "📦  Déplacer"
+ },
+ "📁  Change…": {
+  "es": "📁  Cambiar…",
+  "fr": "📁  Modifier…"
+ },
+ "Free on this drive": {
+  "es": "Libre en esta unidad",
+  "fr": "Libre sur ce disque"
+ },
+ "Checking free space…": {
+  "es": "Comprobando espacio libre…",
+  "fr": "Vérification de l'espace libre…"
+ },
+ "⚠ Low space – most gacha games need 30–100 GB.": {
+  "es": "⚠ Poco espacio: la mayoría de juegos gacha necesitan 30–100 GB.",
+  "fr": "⚠ Peu d'espace – la plupart des jeux gacha nécessitent 30 à 100 Go."
+ },
+ "Use this location for other games too": {
+  "es": "Usar esta ubicación también para otros juegos",
+  "fr": "Utiliser cet emplacement aussi pour d'autres jeux"
+ },
+ "choose location": {
+  "es": "elige la ubicación",
+  "fr": "choisir l'emplacement"
  }
 }

@@ -148,7 +148,7 @@ pub fn library_folders(roots: &[PathBuf]) -> Vec<PathBuf> {
     let mut libs: Vec<PathBuf> = Vec::new();
     let mut push = |p: PathBuf| {
         if p.join("steamapps").is_dir() {
-            let canon = p.canonicalize().unwrap_or(p);
+            let canon = crate::clean_path(&p.canonicalize().unwrap_or(p));
             if !libs.contains(&canon) {
                 libs.push(canon);
             }
