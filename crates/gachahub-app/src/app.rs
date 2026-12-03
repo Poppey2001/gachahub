@@ -347,6 +347,10 @@ impl GachaHubApp {
                 "mods" => Section::Mods,
                 "runners" => Section::Runners,
                 "settings" => Section::Settings,
+                "settings-game" => {
+                    app.settings_tab = SettingsTab::Game;
+                    Section::Settings
+                }
                 "install" => {
                     let gid = app.cfg.selected_game.clone();
                     app.open_install_dialog(&gid);

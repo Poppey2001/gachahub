@@ -8,6 +8,8 @@
 - Die Zeile „Installationspfad“ zeigt jetzt immer den Ordner (die EXE steht im Tooltip).
 
 ## Behoben
+- Einstellungen → „Spiel-spezifisch“: Die Spielauswahl brach nicht um und machte die Seite bei vielen Spielen
+  breiter als das Fenster – Schalter und Eingabefelder rechts waren unsichtbar. Die Auswahl bricht jetzt um.
 - Unter Windows standen bei über Steam erkannten Spielen Pfade wie `\\?\F:\SteamLibrary\…` – das Präfix
   wird entfernt, auch in bereits gespeicherten Einstellungen.
 

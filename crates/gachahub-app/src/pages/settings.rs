@@ -627,40 +627,57 @@ impl GachaHubApp {
 
     fn settings_game_tab(&mut self, ui: &mut egui::Ui) -> bool {
         let mut changed = false;
-        // game picker chips
+        // game picker chips – each chip is one widget of known width so the row wraps
         ui.horizontal_wrapped(|ui| {
+            ui.spacing_mut().item_spacing = Vec2::new(8.0, 8.0);
             for id in self.cfg.library.clone() {
                 let Some(game) = self.game(&id).cloned() else {
                     continue;
                 };
                 let active = self.settings_game == id;
-                let resp = ui
-                    .scope(|ui| {
-                        ui.horizontal(|ui| {
-                            let (icon_rect, r) =
-                                ui.allocate_exact_size(Vec2::splat(30.0), Sense::click());
-                            let hover = ui.ctx().animate_bool(r.id, r.hovered());
-                            self.paint_game_icon(ui, icon_rect, &game, active, hover);
-                            let l = ui.add(
-                                egui::Label::new(RichText::new(&game.name).color(if active {
-                                    theme::TEXT
-                                } else {
-                                    theme::MUTED
-                                }))
-                                .sense(Sense::click()),
-                            );
-                            r.union(l)
-                        })
-                        .inner
-                    })
-                    .inner;
+                let color = if active { theme::TEXT } else { theme::MUTED };
+                let galley =
+                    ui.painter()
+                        .layout_no_wrap(game.name.clone(), theme::font(13.0), color);
+                let size = Vec2::new(10.0 + 26.0 + 8.0 + galley.size().x + 12.0, 36.0);
+                let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
+                let hover = ui.ctx().animate_bool(resp.id, resp.hovered());
+                let (a, _) = Self::accents(&game);
+                ui.painter().rect(
+                    rect,
+                    egui::CornerRadius::same(10),
+                    if active {
+                        theme::alpha(a, 0.12)
+                    } else {
+                        theme::alpha(theme::PANEL_HOVER, 0.6 + hover * 0.4)
+                    },
+                    egui::Stroke::new(
+                        1.0,
+                        if active {
+                            theme::alpha(a, 0.5)
+                        } else {
+                            theme::BORDER_SOFT
+                        },
+                    ),
+                    egui::StrokeKind::Inside,
+                );
+                let icon_rect =
+                    egui::Rect::from_min_size(rect.min + Vec2::new(10.0, 5.0), Vec2::splat(26.0));
+                self.paint_game_icon(ui, icon_rect, &game, active, hover);
+                ui.painter().galley(
+                    egui::Pos2::new(
+                        icon_rect.right() + 8.0,
+                        rect.center().y - galley.size().y / 2.0,
+                    ),
+                    galley,
+                    color,
+                );
                 if resp
                     .on_hover_cursor(egui::CursorIcon::PointingHand)
                     .clicked()
                 {
                     self.settings_game = id.clone();
                 }
-                ui.add_space(10.0);
             }
         });
         ui.add_space(10.0);
