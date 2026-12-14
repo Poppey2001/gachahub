@@ -51,7 +51,8 @@ async fn fetch(
         .and_then(|r| r.error_for_status())
         .map_err(|e| e.to_string())?;
     let total = resp.content_length().unwrap_or(0);
-    let name = installer_file_name(url);
+    // the official link may redirect to the current installer – name it after the target
+    let name = installer_file_name(resp.url().as_str());
     let path = dir.join(&name);
     let part = dir.join(format!("{name}.part"));
     let mut file = tokio::fs::File::create(&part)
@@ -111,6 +112,47 @@ fn name_matches(candidate: &str, names: &[String]) -> bool {
             let n = normalize(n);
             !n.is_empty() && (c == n || c.contains(&n))
         })
+}
+
+/// Locate a publisher launcher (`relative` paths below `Program Files`, see
+/// `Game::launch_via`). Windows: the Program Files folders and
+/// `%LOCALAPPDATA%\Programs`; Linux: the same folders inside the Wine prefix.
+pub fn find_launcher(relative: &[String], prefix: Option<&Path>) -> Option<PathBuf> {
+    let mut bases: Vec<PathBuf> = Vec::new();
+    #[cfg(windows)]
+    {
+        let _ = prefix;
+        for var in ["ProgramFiles", "ProgramFiles(x86)", "ProgramW6432"] {
+            if let Some(v) = std::env::var_os(var) {
+                bases.push(PathBuf::from(v));
+            }
+        }
+        if let Some(local) = std::env::var_os("LOCALAPPDATA") {
+            bases.push(PathBuf::from(local).join("Programs"));
+        }
+    }
+    #[cfg(not(windows))]
+    if let Some(prefix) = prefix {
+        let c = prefix.join("drive_c");
+        bases.push(c.join("Program Files"));
+        bases.push(c.join("Program Files (x86)"));
+        if let Ok(users) = std::fs::read_dir(c.join("users")) {
+            for u in users.flatten() {
+                bases.push(u.path().join("AppData").join("Local").join("Programs"));
+            }
+        }
+    }
+    for base in &bases {
+        for rel in relative {
+            let p = rel
+                .split(['/', '\\'])
+                .fold(base.clone(), |acc, part| acc.join(part));
+            if p.is_file() {
+                return Some(p);
+            }
+        }
+    }
+    None
 }
 
 /// Find an installed copy of the game. Returns (install folder, game exe).
@@ -361,5 +403,59 @@ mod tests {
         assert!(path.ends_with("GF2_v9.exe"));
         assert_eq!(std::fs::metadata(&path).unwrap().len(), 4096);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+#[cfg(all(test, unix))]
+mod launcher_tests {
+    #[test]
+    fn finds_launcher_in_prefix() {
+        let prefix = std::env::temp_dir().join(format!("gachahub-sp-{}", std::process::id()));
+        let dir = prefix.join("drive_c/Program Files/SilverPalaceLauncherGlobal");
+        std::fs::create_dir_all(&dir).unwrap();
+        let rel = vec!["SilverPalaceLauncherGlobal/Launcher.exe".to_string()];
+        assert!(super::find_launcher(&rel, Some(&prefix)).is_none());
+        std::fs::write(dir.join("Launcher.exe"), b"MZ").unwrap();
+        assert_eq!(
+            super::find_launcher(&rel, Some(&prefix)).unwrap(),
+            dir.join("Launcher.exe")
+        );
+        let _ = std::fs::remove_dir_all(&prefix);
+    }
+}
+
+/// Real-server check: `cargo test -- --ignored live_`.
+#[cfg(test)]
+mod live {
+    #[tokio::test]
+    #[ignore]
+    async fn live_silverpalace_installer_link() {
+        let games = crate::games::GameRegistry::builtin().games;
+        let sp = games.iter().find(|g| g.id == "silverpalace").unwrap();
+        let url = &sp.official_launchers[0].installer_urls[0];
+        let client = reqwest::Client::builder()
+            .user_agent(crate::USER_AGENT)
+            .build()
+            .unwrap();
+        let resp = client.head(url).send().await.unwrap();
+        let len = resp.headers().get(reqwest::header::CONTENT_LENGTH).cloned();
+        println!(
+            "LIVE silverpalace: {} → HTTP {} {} {:?}",
+            url,
+            resp.status(),
+            resp.url(),
+            len
+        );
+        assert!(resp.status().is_success());
+        assert!(
+            resp.url().path().to_ascii_lowercase().ends_with(".exe"),
+            "redirects to an installer"
+        );
+        assert_eq!(
+            super::installer_file_name(resp.url().as_str())
+                .to_ascii_lowercase()
+                .ends_with(".exe"),
+            true
+        );
     }
 }

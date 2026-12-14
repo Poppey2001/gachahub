@@ -22,6 +22,7 @@ pub mod platform;
 pub mod postinstall;
 pub mod providers;
 pub mod runners;
+pub mod seasun;
 pub mod self_update;
 pub mod session;
 pub mod settings;

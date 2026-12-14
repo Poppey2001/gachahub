@@ -1642,5 +1642,41 @@
  "Page": {
   "es": "Página",
   "fr": "Page"
+ },
+ "The official launcher was not found – \"Install\" sets it up.": {
+  "es": "No se encontró el launcher oficial: «Instalar» lo configura.",
+  "fr": "Le launcher officiel est introuvable – « Installer » le configure."
+ },
+ "GachaHub downloads Snowbreak (Global PC) straight from Seasun's official CDN – file by file with MD5 checks, resumable, updates only fetch changed files. Steam works too.": {
+  "es": "GachaHub descarga Snowbreak (PC global) directamente del CDN oficial de Seasun, archivo por archivo con comprobación MD5, reanudable; las actualizaciones solo descargan los archivos modificados. Steam también funciona.",
+  "fr": "GachaHub télécharge Snowbreak (PC global) directement depuis le CDN officiel de Seasun – fichier par fichier avec vérification MD5, reprenable, les mises à jour ne récupèrent que les fichiers modifiés. Steam fonctionne aussi."
+ },
+ "Step into the silver court": {
+  "es": "Entra en la corte de plata",
+  "fr": "Entrez dans la cour d'argent"
+ },
+ "GachaHub installs the official Silver Palace launcher and detects the game afterwards. The game only starts through its launcher, so Play opens it – press Start Game there.": {
+  "es": "GachaHub instala el launcher oficial de Silver Palace y detecta el juego después. El juego solo se inicia desde su launcher, así que «Jugar» lo abre: pulsa allí Start Game.",
+  "fr": "GachaHub installe le launcher officiel de Silver Palace puis détecte le jeu. Le jeu ne se lance que via son launcher, donc « Jouer » l'ouvre – appuyez sur Start Game."
+ },
+ "Global": {
+  "es": "Global",
+  "fr": "Global"
+ },
+ "Official PC launcher": {
+  "es": "Launcher oficial para PC",
+  "fr": "Launcher PC officiel"
+ },
+ "Untested – launcher and game under Proton": {
+  "es": "Sin probar: launcher y juego con Proton",
+  "fr": "Non testé – launcher et jeu sous Proton"
+ },
+ "GachaHub has no own test results for Silver Palace yet.": {
+  "es": "GachaHub aún no tiene resultados de prueba propios para Silver Palace.",
+  "fr": "GachaHub n'a pas encore ses propres résultats de test pour Silver Palace."
+ },
+ "Launcher and game run in the same Proton prefix.": {
+  "es": "El launcher y el juego se ejecutan en el mismo prefijo de Proton.",
+  "fr": "Le launcher et le jeu tournent dans le même préfixe Proton."
  }
 }

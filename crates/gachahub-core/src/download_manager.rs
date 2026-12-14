@@ -287,6 +287,7 @@ pub fn supports_direct_download(game_id: &str) -> bool {
         || crate::kuro::supports(game_id)
         || crate::sunborn::supports(game_id)
         || matches!(game_id, "endfield" | "arknights")
+        || crate::seasun::supports(game_id)
 }
 
 pub async fn resolve_plan(
@@ -337,6 +338,9 @@ pub async fn latest_version_for(game_id: &str, edition: Option<&str>) -> Result<
         return crate::hypergryph::fetch_endfield(&client)
             .await
             .map(|b| b.version);
+    }
+    if crate::seasun::supports(game_id) {
+        return crate::seasun::latest_version(&client).await;
     }
     if game_id == "arknights" {
         return crate::hypergryph::arknights_version(&client).await;
@@ -424,6 +428,14 @@ pub async fn start(
                 notes: Vec::new(),
             },
         })
+    } else if crate::seasun::supports(&game_id) {
+        let build = crate::seasun::fetch_build(&client).await?;
+        Ok(Source::Files {
+            build: crate::kuro::KuroBuild {
+                version: build.version,
+                files: build.files,
+            },
+        })
     } else if game_id == "arknights" {
         let build = crate::hypergryph::fetch_arknights(&client).await?;
         Ok(Source::Files {
@@ -471,6 +483,11 @@ pub async fn start(
         }
     };
 
+    // Seasun's CDN throttles single connections: fetch many files at once
+    let mut opts = opts;
+    if crate::seasun::supports(&game_id) {
+        opts.parallel = opts.parallel.max(crate::seasun::MIN_PARALLEL);
+    }
     let destination = if install_path.trim().is_empty() {
         crate::expand_user(&format!("~/Games/GachaHub/Games/{game_id}"))
     } else {

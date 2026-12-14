@@ -576,5 +576,40 @@
       "label": "Library only",
       "note": "Kein Mod-Loader hinterlegt; Anti-Cheat beachten."
     }
+  },
+  {
+    "gameId": "silverpalace",
+    "checkedAt": "2026-12-14",
+    "windows": {
+      "state": "native",
+      "label": "Nativer PC-Client (über den offiziellen Launcher)"
+    },
+    "linux": {
+      "state": "unknown",
+      "label": "Ungetestet – Launcher und Spiel unter Proton",
+      "labelEn": "Untested – launcher and game under Proton",
+      "recommendedRuntime": "auto",
+      "recommendedRunner": "GE-Proton (aktuell)",
+      "runnerCandidates": [
+        "GE-Proton (aktuell)",
+        "Proton Experimental"
+      ],
+      "blockedRunners": [],
+      "launchArguments": "",
+      "environmentVariables": "",
+      "notes": [
+        "Für Silver Palace hat GachaHub noch keine eigenen Testergebnisse.",
+        "Launcher und Spiel laufen im selben Proton-Präfix."
+      ],
+      "notesEn": [
+        "GachaHub has no own test results for Silver Palace yet.",
+        "Launcher and game run in the same Proton prefix."
+      ]
+    },
+    "modding": {
+      "backend": "library-only",
+      "label": "Library only",
+      "note": "Kein Mod-Loader hinterlegt; Anti-Cheat beachten."
+    }
   }
 ]

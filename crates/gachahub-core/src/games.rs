@@ -38,6 +38,11 @@ pub struct Game {
     /// Name of the mobile app in Apple's App Store when it differs from `name`.
     #[serde(default)]
     pub app_store_name: Option<String>,
+    /// The game only starts through its official launcher: launcher paths
+    /// relative to `Program Files` (Windows / the Wine prefix), e.g.
+    /// `SilverPalaceLauncherGlobal/Launcher.exe`. Play opens that launcher.
+    #[serde(default)]
+    pub launch_via: Vec<String>,
     /// Official website (source of the official icon, fetched at runtime).
     #[serde(default)]
     pub website: Option<String>,

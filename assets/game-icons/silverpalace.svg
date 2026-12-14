@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- GachaHub original emblem for "silverpalace" (not an official game logo). License: same as GachaHub. -->
+  <defs>
+    <radialGradient id="ga" cx="0.2" cy="0.15" r="0.9"><stop offset="0" stop-color="#dfe5f2" stop-opacity=".5"/><stop offset="1" stop-color="#dfe5f2" stop-opacity="0"/></radialGradient>
+    <radialGradient id="gb" cx="0.9" cy="0.95" r="0.8"><stop offset="0" stop-color="#8a7dff" stop-opacity=".55"/><stop offset="1" stop-color="#8a7dff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#dfe5f2"/><stop offset="1" stop-color="#9aa6c4"/></linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="#0d0f1a"/>
+  <rect width="512" height="512" rx="116" fill="url(#ga)"/>
+  <rect width="512" height="512" rx="116" fill="url(#gb)"/>
+  <rect x="4" y="4" width="504" height="504" rx="112" fill="none" stroke="#dfe5f2" stroke-opacity=".35" stroke-width="8"/>
+  <path fill="url(#g)" d="M256 96 L282 150 L282 196 L330 172 L330 236 L382 214 L382 380 L130 380 L130 214 L182 236 L182 172 L230 196 L230 150 Z"/>
+  <path fill="#0d0f1a" d="M236 300 a20 20 0 0 1 40 0 V380 H236 Z"/>
+  <rect x="112" y="380" width="288" height="26" rx="8" fill="#dfe5f2"/>
+  <circle cx="256" cy="86" r="10" fill="#fff"/>
+</svg>

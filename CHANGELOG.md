@@ -1,3 +1,16 @@
+# GachaHub v0.21.0 (in Arbeit)
+
+## Snowbreak direkt herunterladen
+- Snowbreak: Containment Zone (Global-PC) kommt jetzt direkt vom offiziellen Seasun-CDN: öffentliche
+  Dateiliste mit MD5 je Datei, fortsetzbar, Updates laden nur geänderte Dateien, „Dateien prüfen“ repariert.
+  Die aktuelle Release-Linie wird automatisch aus dem CDN-Verzeichnis bestimmt; viele parallele
+  Verbindungen, weil Seasun einzelne Verbindungen drosselt.
+
+## Neu: Silver Palace
+- Im Katalog. GachaHub lädt den offiziellen Launcher über den Download-Link der offiziellen Website,
+  installiert ihn (Windows nativ, Linux im Proton-Präfix) und erkennt das Spiel danach automatisch.
+  Das Spiel startet nur über seinen Launcher – „Spielen“ öffnet ihn.
+
 # GachaHub v0.20.0 — Steam Deck, Controller & Installationsort
 
 ## Steam Deck (SteamOS, CachyOS & Co.)

@@ -456,16 +456,16 @@
       "Linux (Steam/Proton)"
     ],
     "installModes": [
-      "Steam",
-      "Official launcher import"
+      "Direct download (Seasun)",
+      "Steam"
     ],
     "status": "not_installed",
     "modPolicy": "restricted",
     "accent": "#9fe3ff",
     "accent2": "#5a7bff",
     "version": "Latest",
-    "notes": "Install via Steam with one click – GachaHub detects the installation automatically and launches it through Steam.",
-    "notesDe": "Mit einem Klick über Steam installieren – GachaHub erkennt die Installation automatisch und startet das Spiel über Steam.",
+    "notes": "GachaHub downloads Snowbreak (Global PC) straight from Seasun's official CDN – file by file with MD5 checks, resumable, updates only fetch changed files. Steam works too.",
+    "notesDe": "GachaHub lädt Snowbreak (Global-PC) direkt vom offiziellen Seasun-CDN – Datei für Datei mit MD5-Prüfung, fortsetzbar, Updates laden nur geänderte Dateien. Steam geht auch.",
     "assets": {
       "background": null,
       "video": null,
@@ -548,5 +548,58 @@
       "Tower of Fantasy"
     ],
     "website": "https://toweroffantasy-global.com/"
+  },
+  {
+    "id": "silverpalace",
+    "name": "Silver Palace",
+    "shortName": "SP",
+    "subtitle": "Step into the silver court",
+    "subtitleDe": "Betritt den silbernen Hof",
+    "publisher": "Elementa Games",
+    "provider": "elementa",
+    "platforms": [
+      "Windows",
+      "Linux (Proton)"
+    ],
+    "installModes": [
+      "Official launcher (installed by GachaHub)"
+    ],
+    "status": "not_installed",
+    "modPolicy": "restricted",
+    "accent": "#dfe5f2",
+    "accent2": "#8a7dff",
+    "version": "Latest",
+    "notes": "GachaHub installs the official Silver Palace launcher and detects the game afterwards. The game only starts through its launcher, so Play opens it – press Start Game there.",
+    "notesDe": "GachaHub installiert den offiziellen Silver-Palace-Launcher und erkennt das Spiel danach. Das Spiel startet nur über seinen Launcher – „Spielen“ öffnet ihn, dort auf Start Game drücken.",
+    "assets": {
+      "background": null,
+      "video": null,
+      "logo": null,
+      "icon": null
+    },
+    "xxmiImporter": null,
+    "steamNames": [],
+    "website": "https://silverpalace.elementagames.com/",
+    "officialLaunchers": [
+      {
+        "id": "global",
+        "label": "Global",
+        "labelDe": "Global",
+        "region": "Official PC launcher",
+        "regionDe": "Offizieller PC-Launcher",
+        "installerUrls": [
+          "https://hestore.elementagames.com/api/he/download?appId=sdk_launchen_prod&source=KHNpZ21vYnx8KQ&platform=global_prod"
+        ],
+        "website": "https://silverpalace.elementagames.com/",
+        "detectNames": [
+          "SilverPalace",
+          "Silver Palace",
+          "SilverPalaceLauncherGlobal"
+        ]
+      }
+    ],
+    "launchVia": [
+      "SilverPalaceLauncherGlobal/Launcher.exe"
+    ]
   }
 ]

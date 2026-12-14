@@ -86,6 +86,7 @@ fn bundled_icon(game_id: &str) -> Option<&'static [u8]> {
         "limbus" => include_bytes!("../../../assets/game-icons/limbus.svg"),
         "pgr" => include_bytes!("../../../assets/game-icons/pgr.svg"),
         "snowbreak" => include_bytes!("../../../assets/game-icons/snowbreak.svg"),
+        "silverpalace" => include_bytes!("../../../assets/game-icons/silverpalace.svg"),
         "reverse1999" => include_bytes!("../../../assets/game-icons/reverse1999.svg"),
         "tof" => include_bytes!("../../../assets/game-icons/tof.svg"),
         "hsr" => include_bytes!("../../../assets/game-icons/hsr.svg"),
@@ -1410,8 +1411,29 @@ impl GachaHubApp {
                 .and_then(|g| g.edition.as_ref())
                 .is_none();
         if needs_edition {
-            self.edition_picker = Some(game_id.to_string());
-            return;
+            // a single official edition needs no choice
+            let only = self
+                .game(game_id)
+                .filter(|g| g.official_launchers.len() == 1)
+                .map(|g| {
+                    (
+                        g.official_launchers[0].id.clone(),
+                        !gachahub_core::download_manager::supports_direct_download(game_id),
+                    )
+                });
+            match only {
+                Some((edition, true)) => {
+                    self.install_official(game_id, &edition);
+                    return;
+                }
+                Some((edition, false)) => {
+                    self.cfg.game_mut(game_id).edition = Some(edition);
+                }
+                None => {
+                    self.edition_picker = Some(game_id.to_string());
+                    return;
+                }
+            }
         }
         // a started download continues where it is; a fresh install asks where to go
         if self.partial_installs.contains(game_id) {
@@ -1576,6 +1598,24 @@ impl GachaHubApp {
         let gid = game.id.as_str();
         if r.executable_path.is_empty() {
             return Err("no game executable set".into());
+        }
+        // games that only start through their publisher's launcher (Silver Palace)
+        if !game.launch_via.is_empty() {
+            let prefix = gachahub_core::expand_user(&r.prefix_path);
+            let launcher = gachahub_core::official::find_launcher(&game.launch_via, Some(&prefix))
+                .ok_or_else(|| {
+                    tr(
+                        "Der offizielle Launcher wurde nicht gefunden – über „Installieren“ wird er eingerichtet.",
+                        "The official launcher was not found – \"Install\" sets it up.",
+                    )
+                    .to_string()
+                })?;
+            let launcher = launcher.to_string_lossy().into_owned();
+            if gachahub_core::umu::needed_for(r.runtime.as_str(), &launcher) {
+                gachahub_core::umu::ensure_blocking()
+                    .map_err(|e| format!("umu-launcher could not be installed: {e}"))?;
+            }
+            return Self::spawn_for_game(gid, r, &launcher, Vec::new());
         }
         if gachahub_core::umu::needed_for(r.runtime.as_str(), &r.executable_path) {
             gachahub_core::umu::ensure_blocking()
