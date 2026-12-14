@@ -218,13 +218,16 @@ pub fn launch_exe(
     } else if use_wine {
         "wine".into()
     } else {
-        "umu-run".into()
+        // system umu-run, or GachaHub's own copy (Steam Deck / SteamOS)
+        crate::umu::find()
+            .map(|p| p.to_string_lossy().into_owned())
+            .unwrap_or_else(|| "umu-run".into())
     };
     if !command_exists(&base_program) {
         return Err(if use_wine {
             format!("Wine runner was not found or could not start: {base_program}")
         } else {
-            "umu-run was not found in PATH. Install umu-launcher or choose Wine as runtime.".into()
+            "umu-launcher is missing. GachaHub downloads it automatically when you start a game (Settings → Runners also lists it); or choose Wine as runtime.".into()
         });
     }
     if !use_wine

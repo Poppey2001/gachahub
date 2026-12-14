@@ -7,6 +7,7 @@ mod mods;
 pub mod mover;
 mod runners;
 mod settings;
+mod steamdeck;
 
 use crate::theme;
 use eframe::egui::{self, Color32, Margin, Pos2, Rect, RichText};

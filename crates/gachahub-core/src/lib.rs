@@ -27,7 +27,9 @@ pub mod session;
 pub mod settings;
 pub mod sophon;
 pub mod steam;
+pub mod steam_shortcuts;
 pub mod sunborn;
+pub mod umu;
 pub mod xxmi;
 
 pub use events::{CoreEvent, EventSink};

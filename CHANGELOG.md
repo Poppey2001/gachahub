@@ -1,5 +1,15 @@
 # GachaHub v0.20.0 (in Arbeit)
 
+## Steam Deck (SteamOS, CachyOS & Co.)
+- **Zu Steam hinzufügen:** GachaHub selbst und installierte Spiele werden als Nicht-Steam-Spiele in alle
+  Steam-Konten eingetragen (`shortcuts.vdf`, bestehende Einträge bleiben, Sicherung wird angelegt) – im
+  Gaming-Modus starten Spiele dann direkt. Einzeln über ••• → „Zu Steam hinzufügen“.
+- **`gachahub --launch <spiel>`:** startet ein Spiel ohne Launcher-Fenster, läuft so lange wie das Spiel
+  (Steam zeigt „spielt gerade“) und zählt die Spielzeit. Bei einem Fehler öffnet sich GachaHub mit der Meldung.
+- **umu-launcher automatisch:** fehlt `umu-run` (z. B. SteamOS), lädt GachaHub die offizielle Zipapp-Version
+  in sein eigenes Verzeichnis – kein Root, keine Systemänderung. Status/Download unter Einstellungen.
+- Erkennung von SteamOS, CachyOS, Bazzite, ChimeraOS, Nobara; dort startet GachaHub maximiert.
+
 ## Installationsort wählen
 - Ein Klick auf **INSTALLIEREN** öffnet jetzt ein Fenster: Installationsordner ändern (Textfeld oder
   „📁 Ändern…“), freier Platz auf dem Laufwerk (Warnung unter 30 GB), optional als Standard für weitere

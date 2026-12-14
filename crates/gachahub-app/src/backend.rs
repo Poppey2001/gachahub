@@ -77,6 +77,8 @@ pub enum Msg {
     /// Official icon cached at the path (or why it could not be loaded).
     OfficialIcon(String, Result<PathBuf, String>),
     OfficialIconsDone,
+    /// umu-launcher downloaded (path) or error.
+    UmuInstalled(Result<String, String>),
     LatestVersion(String, Result<String, String>),
     /// (result, started manually by the user)
     AppUpdateChecked(

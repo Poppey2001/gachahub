@@ -1554,5 +1554,69 @@
  "choose location": {
   "es": "elige la ubicación",
   "fr": "choisir l'emplacement"
+ },
+ "🎮  Add to Steam (Game Mode)": {
+  "es": "🎮  Añadir a Steam (modo Juego)",
+  "fr": "🎮  Ajouter à Steam (mode Jeu)"
+ },
+ "Adds the game as a non-Steam game – starts directly through GachaHub, also on the Steam Deck.": {
+  "es": "Añade el juego como juego ajeno a Steam: se inicia directamente con GachaHub, también en Steam Deck.",
+  "fr": "Ajoute le jeu comme jeu non-Steam – il se lance directement via GachaHub, aussi sur le Steam Deck."
+ },
+ "Already added to Steam.": {
+  "es": "Ya está añadido a Steam.",
+  "fr": "Déjà ajouté à Steam."
+ },
+ "entry/entries added to Steam": {
+  "es": "entrada(s) añadida(s) a Steam",
+  "fr": "entrée(s) ajoutée(s) à Steam"
+ },
+ "Steam account(s)": {
+  "es": "cuenta(s) de Steam",
+  "fr": "compte(s) Steam"
+ },
+ "Restart Steam – then it appears in your library and in Game Mode.": {
+  "es": "Reinicia Steam: aparecerá en tu biblioteca y en el modo Juego.",
+  "fr": "Redémarrez Steam – il apparaîtra dans votre bibliothèque et en mode Jeu."
+ },
+ "Steam & Steam Deck": {
+  "es": "Steam y Steam Deck",
+  "fr": "Steam et Steam Deck"
+ },
+ "detected": {
+  "es": "detectado",
+  "fr": "détecté"
+ },
+ "Game Mode only shows what is in Steam. GachaHub can add itself and your installed games as \"non-Steam games\" – games then start directly, without the launcher window.": {
+  "es": "El modo Juego solo muestra lo que está en Steam. GachaHub puede añadirse a sí mismo y a tus juegos instalados como «juegos ajenos a Steam»; los juegos se inician directamente, sin la ventana del launcher.",
+  "fr": "Le mode Jeu n'affiche que ce qui est dans Steam. GachaHub peut s'ajouter lui-même ainsi que vos jeux installés comme « jeux non-Steam » – les jeux se lancent alors directement, sans la fenêtre du launcher."
+ },
+ "🎮  Add GachaHub to Steam": {
+  "es": "🎮  Añadir GachaHub a Steam",
+  "fr": "🎮  Ajouter GachaHub à Steam"
+ },
+ "🎮  Add installed games": {
+  "es": "🎮  Añadir juegos instalados",
+  "fr": "🎮  Ajouter les jeux installés"
+ },
+ "Restart Steam afterwards. Controls in the launcher: Steam Input template \"Gamepad with Mouse Trackpad\" (touchscreen and trackpad work directly).": {
+  "es": "Después reinicia Steam. Controles en el launcher: plantilla de Steam Input «Mando con trackpad como ratón» (la pantalla táctil y el trackpad funcionan directamente).",
+  "fr": "Redémarrez ensuite Steam. Contrôles dans le launcher : modèle Steam Input « Manette avec trackpad souris » (l'écran tactile et le trackpad fonctionnent directement)."
+ },
+ "✔ available:": {
+  "es": "✔ disponible:",
+  "fr": "✔ disponible :"
+ },
+ "not installed – downloaded automatically on the first game start": {
+  "es": "no instalado: se descarga automáticamente al iniciar el primer juego",
+  "fr": "non installé – téléchargé automatiquement au premier lancement d'un jeu"
+ },
+ "Downloading…": {
+  "es": "Descargando…",
+  "fr": "Téléchargement…"
+ },
+ "⬇  Download now": {
+  "es": "⬇  Descargar ahora",
+  "fr": "⬇  Télécharger maintenant"
  }
 }

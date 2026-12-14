@@ -891,6 +891,21 @@ impl GachaHubApp {
                 self.settings_tab = SettingsTab::Game;
                 self.section = Section::Settings;
             }
+            if installed && !self.is_steam_game(&game.id) {
+                if ui
+                    .button(tr(
+                        "🎮  Zu Steam hinzufügen (Gaming-Modus)",
+                        "🎮  Add to Steam (Game Mode)",
+                    ))
+                    .on_hover_text(tr(
+                        "Trägt das Spiel als Nicht-Steam-Spiel ein – startet direkt über GachaHub, auch auf dem Steam Deck.",
+                        "Adds the game as a non-Steam game – starts directly through GachaHub, also on the Steam Deck.",
+                    ))
+                    .clicked()
+                {
+                    self.add_to_steam(false, vec![game.id.clone()]);
+                }
+            }
             if installed {
                 if ui
                     .button(tr("📦  Spiel verschieben…", "📦  Move game…"))

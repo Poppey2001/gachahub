@@ -66,7 +66,7 @@ pub struct Artwork {
 }
 
 /// Where official icons are cached.
-fn official_icon_cache(game_id: &str) -> PathBuf {
+pub fn official_icon_cache(game_id: &str) -> PathBuf {
     directories::ProjectDirs::from("", "", "gachahub")
         .map(|d| d.cache_dir().to_path_buf())
         .unwrap_or_else(std::env::temp_dir)
@@ -340,6 +340,18 @@ impl GachaHubApp {
             catalog_filter: String::new(),
             now: 0.0,
         };
+        // `--launch` failed: open that game with the error shown
+        if let Ok(v) = std::env::var("GACHAHUB_STARTUP_ERROR") {
+            if let Some((gid, err)) = v.split_once('\n') {
+                if app.games.iter().any(|g| g.id == gid) {
+                    if !app.cfg.library.iter().any(|x| x == gid) {
+                        app.cfg.library.push(gid.to_string());
+                    }
+                    app.cfg.selected_game = gid.to_string();
+                    app.game_errors.insert(gid.to_string(), err.to_string());
+                }
+            }
+        }
         // Developer aid: open a specific page on start (used for screenshots/CI).
         if let Ok(page) = std::env::var("GACHAHUB_START_PAGE") {
             app.section = match page.as_str() {
@@ -1211,6 +1223,13 @@ impl GachaHubApp {
                     }
                 }
                 Msg::OfficialIconsDone => {}
+                Msg::UmuInstalled(res) => {
+                    self.busy.remove("umu");
+                    match res {
+                        Ok(p) => self.toast(ToastKind::Success, format!("umu-launcher: {p}")),
+                        Err(e) => self.toast(ToastKind::Error, format!("umu-launcher: {e}")),
+                    }
+                }
                 Msg::ExeIcon(game_id, res) => {
                     // Not every executable carries an icon – the bundled emblem stays then.
                     if let (Ok(path), Some(art)) = (res, self.artwork.get_mut(&game_id)) {
@@ -1517,34 +1536,9 @@ impl GachaHubApp {
             }
             return;
         }
-        let xxmi_importer = game.xxmi_importer.clone().filter(|_| r.xxmi_enabled);
         self.busy.insert(format!("launch:{game_id}"));
         self.backend.blocking(move || {
-            let res = match xxmi_importer {
-                // XXMI starts the game itself; it runs in the game's runner + prefix so
-                // the injected importer and the game share one Wine environment.
-                Some(importer) => gachahub_core::xxmi::resolve_launcher(
-                    &g.xxmi_install_path,
-                    &g.xxmi_launcher_path,
-                )
-                .and_then(|launcher| {
-                    let args = gachahub_core::xxmi::launch_args(&importer, g.xxmi_no_gui)?;
-                    Self::spawn_for_game(&gid, &r, &launcher.to_string_lossy(), args)
-                }),
-                None => {
-                    let mut args = gachahub_core::launcher::split_args(&r.launch_arguments);
-                    args.retain(|a| !a.is_empty());
-                    // GachaHub-installed Kuro games need the resource quality the official launcher passes
-                    if gachahub_core::kuro::supports(&gid)
-                        && !args.iter().any(|a| a.starts_with("-krqlv"))
-                        && gachahub_core::download_manager::installed_version(&r.install_path)
-                            .is_some()
-                    {
-                        args.extend(gachahub_core::kuro::launch_args(&gid));
-                    }
-                    Self::spawn_for_game(&gid, &r, &r.executable_path, args)
-                }
-            };
+            let res = Self::spawn_game_process(&game, &r, &g);
             match res {
                 Ok((result, child)) => {
                     crate::backend::track_session(sender, gid.clone(), child, &r.executable_path);
@@ -1553,6 +1547,46 @@ impl GachaHubApp {
                 Err(e) => Msg::Launched(gid, Err(e)),
             }
         });
+    }
+
+    /// Start a game's process (directly or through XXMI) – shared by the UI and
+    /// `gachahub --launch <id>`. Downloads umu-launcher first when Proton needs it.
+    pub fn spawn_game_process(
+        game: &Game,
+        r: &gachahub_core::settings::ResolvedGameSettings,
+        g: &gachahub_core::settings::GlobalSettings,
+    ) -> Result<(gachahub_core::launcher::LaunchResult, std::process::Child), String> {
+        let gid = game.id.as_str();
+        if r.executable_path.is_empty() {
+            return Err("no game executable set".into());
+        }
+        if gachahub_core::umu::needed_for(r.runtime.as_str(), &r.executable_path) {
+            gachahub_core::umu::ensure_blocking()
+                .map_err(|e| format!("umu-launcher could not be installed: {e}"))?;
+        }
+        match game.xxmi_importer.clone().filter(|_| r.xxmi_enabled) {
+            // XXMI starts the game itself; it runs in the game's runner + prefix so
+            // the injected importer and the game share one Wine environment.
+            Some(importer) => {
+                gachahub_core::xxmi::resolve_launcher(&g.xxmi_install_path, &g.xxmi_launcher_path)
+                    .and_then(|launcher| {
+                        let args = gachahub_core::xxmi::launch_args(&importer, g.xxmi_no_gui)?;
+                        Self::spawn_for_game(gid, r, &launcher.to_string_lossy(), args)
+                    })
+            }
+            None => {
+                let mut args = gachahub_core::launcher::split_args(&r.launch_arguments);
+                args.retain(|a| !a.is_empty());
+                // GachaHub-installed Kuro games need the resource quality the official launcher passes
+                if gachahub_core::kuro::supports(gid)
+                    && !args.iter().any(|a| a.starts_with("-krqlv"))
+                    && gachahub_core::download_manager::installed_version(&r.install_path).is_some()
+                {
+                    args.extend(gachahub_core::kuro::launch_args(gid));
+                }
+                Self::spawn_for_game(gid, r, &r.executable_path, args)
+            }
+        }
     }
 
     pub fn install_xxmi(&mut self) {

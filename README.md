@@ -46,6 +46,22 @@ Spiele ohne eigenen GachaHub-Downloader (z. B. NTE, Wuthering Waves, Arknights) 
 du einmal mit dem offiziellen Launcher und klickst dann auf **Spiel importieren** – die
 Spiel-EXE wird automatisch gefunden.
 
+## Steam Deck (SteamOS, CachyOS Handheld & Co.)
+
+1. Im **Desktop-Modus** ein Terminal (Konsole) öffnen und GachaHub installieren:
+   `curl -fsSL https://raw.githubusercontent.com/Poppey2001/gachahub/main/packaging/linux/get.sh | bash`
+   (installiert nach `~/.local`, kein Root nötig – funktioniert auch auf dem schreibgeschützten SteamOS).
+2. GachaHub starten, Spiele installieren (für die SD-Karte im Installationsfenster `/run/media/…` wählen).
+3. *Einstellungen → Allgemein → Steam & Steam Deck*: **GachaHub zu Steam hinzufügen** und
+   **Installierte Spiele hinzufügen**. Steam neu starten.
+4. Im **Gaming-Modus** erscheinen GachaHub und die Spiele in der Bibliothek unter „Nicht-Steam“.
+   Spiele starten direkt (`gachahub --launch <spiel>`), ohne Launcher-Fenster; Spielzeit wird gezählt.
+
+Spiele laufen über Proton mit **umu-launcher**. Ist er nicht installiert (SteamOS), lädt GachaHub ihn beim
+ersten Spielstart selbst (`~/.local/share/gachahub/tools/umu`). Auf CachyOS werden vorhandene Pakete
+(`umu-launcher`, `proton-cachyos`) genutzt. Steuerung im Launcher: Touchscreen/Trackpad, oder die
+Steam-Eingabe-Vorlage „Gamepad mit Maus-Trackpad“.
+
 ## Download & Installation
 
 Fertige Builds gibt es unter **Releases** auf GitHub.
