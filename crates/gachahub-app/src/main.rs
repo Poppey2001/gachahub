@@ -4,6 +4,7 @@
 
 mod app;
 mod backend;
+mod gamepad;
 mod headless;
 mod i18n;
 mod pages;

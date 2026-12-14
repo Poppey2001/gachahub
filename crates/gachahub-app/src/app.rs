@@ -198,6 +198,17 @@ pub struct GachaHubApp {
     pub last_official_scan: f64,
     /// Value of the "official icons" setting the artwork was loaded with.
     official_icons_applied: bool,
+    /// Controller: action channel from the reader thread.
+    gamepad_rx: Option<std::sync::mpsc::Receiver<crate::gamepad::Action>>,
+    /// Controller actions for the app (switch game/page, …).
+    pub gamepad_pending: Vec<crate::gamepad::Action>,
+    pub gamepad_connected: bool,
+    /// egui time of the last controller input (focus ring visibility).
+    pub gamepad_used_at: f64,
+    /// Ⓨ/Start pressed: trigger the game page's main button.
+    pub gamepad_primary: bool,
+    /// Id of the game page's main button (first controller focus target).
+    pub cta_id: Option<egui::Id>,
     /// Search text in the game catalog.
     pub catalog_filter: String,
     /// egui time of the current frame.
@@ -337,6 +348,12 @@ impl GachaHubApp {
             official_watch: HashMap::new(),
             last_official_scan: 0.0,
             official_icons_applied: false,
+            gamepad_rx: crate::gamepad::spawn(cc.egui_ctx.clone()),
+            gamepad_pending: Vec::new(),
+            gamepad_connected: false,
+            gamepad_used_at: f64::NEG_INFINITY,
+            gamepad_primary: false,
+            cta_id: None,
             catalog_filter: String::new(),
             now: 0.0,
         };
@@ -1941,9 +1958,34 @@ impl GachaHubApp {
 pub use gachahub_core::install::find_executable;
 
 impl eframe::App for GachaHubApp {
+    fn raw_input_hook(&mut self, ctx: &egui::Context, raw_input: &mut egui::RawInput) {
+        // Developer aid: GACHAHUB_GAMEPAD_SCRIPT="down,down,a,…" replays controller input
+        // (one action every 300 ms after start) – used for screenshots/CI.
+        let mut actions: Vec<_> = crate::gamepad::script_step(ctx).into_iter().collect();
+        if let Some(rx) = &self.gamepad_rx {
+            actions.extend(rx.try_iter());
+        }
+        // first move with nothing focused: start on the game page's main button
+        if let (Some(cta), Some(i)) = (
+            self.cta_id
+                .filter(|_| self.section == Section::Game && ctx.memory(|m| m.focused().is_none())),
+            actions
+                .iter()
+                .position(|a| matches!(a, crate::gamepad::Action::Move(_))),
+        ) {
+            ctx.memory_mut(|m| m.request_focus(cta));
+            self.gamepad_pending.push(actions.remove(i));
+        }
+        if !actions.is_empty() {
+            let rest = crate::gamepad::apply(ctx, raw_input, actions);
+            self.gamepad_pending.extend(rest);
+        }
+    }
+
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
         self.now = ctx.input(|i| i.time);
+        self.handle_gamepad_actions(&ctx);
         self.process_messages(&ctx);
         // After "install in Steam": re-scan the Steam libraries every 20 s.
         if self.now < self.steam_watch_until && self.now - self.last_steam_scan > 20.0 {
@@ -1988,6 +2030,8 @@ impl eframe::App for GachaHubApp {
             self.install_modal(&ctx);
         }
         self.toasts_ui(&ctx);
+        self.paint_focus_ring(&ctx);
+        self.gamepad_hints(&ctx);
 
         if !self.running.is_empty()
             || !self.jobs.is_empty()

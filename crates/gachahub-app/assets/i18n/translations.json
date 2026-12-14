@@ -1618,5 +1618,29 @@
  "⬇  Download now": {
   "es": "⬇  Descargar ahora",
   "fr": "⬇  Télécharger maintenant"
+ },
+ "🎮 Controller connected": {
+  "es": "🎮 Mando conectado",
+  "fr": "🎮 Manette connectée"
+ },
+ "Select": {
+  "es": "Seleccionar",
+  "fr": "Sélectionner"
+ },
+ "Back": {
+  "es": "Atrás",
+  "fr": "Retour"
+ },
+ "Games": {
+  "es": "Juegos",
+  "fr": "Jeux"
+ },
+ "Game": {
+  "es": "Juego",
+  "fr": "Jeu"
+ },
+ "Page": {
+  "es": "Página",
+  "fr": "Page"
  }
 }

@@ -2,6 +2,7 @@ mod catalog;
 mod downloads;
 mod editions;
 pub mod game;
+mod gamepad_ui;
 pub mod install_dialog;
 mod mods;
 pub mod mover;

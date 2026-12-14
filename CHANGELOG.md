@@ -1,6 +1,10 @@
 # GachaHub v0.20.0 (in Arbeit)
 
 ## Steam Deck (SteamOS, CachyOS & Co.)
+- **Controller-Steuerung im Launcher** (Xbox, PlayStation, Steam Deck über Steam Input): Steuerkreuz/linker
+  Stick bewegen den Fokus (blauer Rahmen), Ⓐ auswählen, Ⓑ zurück/Dialog schließen, Ⓨ oder ☰ = Spielen/
+  Installieren, Ⓧ = Spiele hinzufügen, LB/RB = vorheriges/nächstes Spiel, LT/RT = vorherige/nächste Seite,
+  rechter Stick = scrollen. Tastenleiste unten rechts, solange ein Controller verbunden ist.
 - **Zu Steam hinzufügen:** GachaHub selbst und installierte Spiele werden als Nicht-Steam-Spiele in alle
   Steam-Konten eingetragen (`shortcuts.vdf`, bestehende Einträge bleiben, Sicherung wird angelegt) – im
   Gaming-Modus starten Spiele dann direkt. Einzeln über ••• → „Zu Steam hinzufügen“.

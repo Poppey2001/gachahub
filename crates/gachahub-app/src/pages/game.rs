@@ -378,16 +378,15 @@ impl GachaHubApp {
                         } else {
                             ("📂", tr("SPIEL IMPORTIEREN", "IMPORT GAME"))
                         };
-                        let resp = ui.add(
-                            CtaButton::new(icon, label, a, b)
-                                .enabled(
-                                    !install_busy
-                                        && !launch_busy
-                                        && !running
-                                        && installer.is_none()
-                                        && moving.is_none(),
-                                ),
-                        );
+                        let cta_enabled = !install_busy
+                            && !launch_busy
+                            && !running
+                            && installer.is_none()
+                            && moving.is_none();
+                        let resp = ui.add(CtaButton::new(icon, label, a, b).enabled(cta_enabled));
+                        self.cta_id = Some(resp.id);
+                        // controller Ⓨ / Start = main button
+                        let pad_primary = std::mem::take(&mut self.gamepad_primary) && cta_enabled;
                         if moving.is_some()
                             && theme::ghost_button(ui, "✖", tr("Verschieben abbrechen", "Cancel move")).clicked()
                         {
@@ -401,7 +400,7 @@ impl GachaHubApp {
                         } else {
                             resp
                         };
-                        if resp.clicked() {
+                        if resp.clicked() || pad_primary {
                             if update.is_some() {
                                 self.start_job(&game.id, JobKind::Update);
                             } else if installed {

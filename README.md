@@ -59,8 +59,11 @@ Spiel-EXE wird automatisch gefunden.
 
 Spiele laufen über Proton mit **umu-launcher**. Ist er nicht installiert (SteamOS), lädt GachaHub ihn beim
 ersten Spielstart selbst (`~/.local/share/gachahub/tools/umu`). Auf CachyOS werden vorhandene Pakete
-(`umu-launcher`, `proton-cachyos`) genutzt. Steuerung im Launcher: Touchscreen/Trackpad, oder die
-Steam-Eingabe-Vorlage „Gamepad mit Maus-Trackpad“.
+(`umu-launcher`, `proton-cachyos`) genutzt.
+
+**Controller:** Steuerkreuz/Stick = Fokus bewegen, Ⓐ = auswählen, Ⓑ = zurück, Ⓨ/☰ = Spielen,
+Ⓧ = Spiele hinzufügen, LB/RB = Spiel wechseln, LT/RT = Seite wechseln, rechter Stick = scrollen.
+Im Gaming-Modus für GachaHub die Steam-Eingabe-Vorlage **„Gamepad“** wählen (nicht „Maus“).
 
 ## Download & Installation
 
