@@ -1,4 +1,4 @@
-# GachaHub v0.20.0 (in Arbeit)
+# GachaHub v0.20.0 — Steam Deck, Controller & Installationsort
 
 ## Steam Deck (SteamOS, CachyOS & Co.)
 - **Controller-Steuerung im Launcher** (Xbox, PlayStation, Steam Deck über Steam Input): Steuerkreuz/linker
