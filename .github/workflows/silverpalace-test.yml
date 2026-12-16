@@ -1,0 +1,68 @@
+name: Silver Palace test
+
+# End-to-end check of the Silver Palace flow on real machines:
+# Windows (installer + launcher) and Linux like a Steam Deck (umu/Proton prefix, WebView2, launcher).
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/silverpalace-test.yml"
+      - "crates/gachahub-core/tests/silverpalace_linux.rs"
+
+jobs:
+  linux:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y libudev-dev xvfb imagemagick p7zip-full x11-utils
+      - uses: Swatinem/rust-cache@v2
+      - name: Silver Palace on Linux (Proton via umu)
+        run: xvfb-run -a -s "-screen 0 1280x800x24" cargo test -p gachahub-core --test silverpalace_linux -- --ignored --nocapture
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - name: Download official launcher installer
+        shell: pwsh
+        run: |
+          $url = "https://hestore.elementagames.com/api/he/download?appId=sdk_launchen_prod&source=KHNpZ21vYnx8KQ&platform=global_prod"
+          Invoke-WebRequest $url -OutFile installer.exe
+          Write-Host "STEP installer $((Get-Item installer.exe).Length) bytes"
+      - name: Silent install
+        shell: pwsh
+        run: |
+          $p = Start-Process .\installer.exe -ArgumentList '/S' -PassThru
+          if (-not $p.WaitForExit(600000)) { Write-Host "STEP installer timeout"; $p.Kill() }
+          Write-Host "STEP installer exit $($p.ExitCode)"
+          $cands = @("$env:ProgramFiles\SilverPalaceLauncherGlobal", "${env:ProgramFiles(x86)}\SilverPalaceLauncherGlobal", "$env:LOCALAPPDATA\Programs\SilverPalaceLauncherGlobal")
+          foreach ($c in $cands) { if (Test-Path "$c\Launcher.exe") { Write-Host "STEP launcher found: $c\Launcher.exe"; Get-ChildItem $c | ForEach-Object { Write-Host "  $($_.Name)" } } }
+      - name: Start launcher and take screenshots
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          function Shot($tag) {
+            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            $g = [System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+            $small = New-Object System.Drawing.Bitmap $bmp, 640, ([int](640 * $b.Height / $b.Width))
+            $ms = New-Object System.IO.MemoryStream
+            $codec = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object { $_.MimeType -eq 'image/jpeg' }
+            $ep = New-Object System.Drawing.Imaging.EncoderParameters 1
+            $ep.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter ([System.Drawing.Imaging.Encoder]::Quality), 60L
+            $small.Save($ms, $codec, $ep)
+            Write-Host ("SHOT $tag " + [BitConverter]::ToString($ms.ToArray()).Replace('-', '').ToLower())
+          }
+          $exe = @("$env:ProgramFiles\SilverPalaceLauncherGlobal\Launcher.exe", "${env:ProgramFiles(x86)}\SilverPalaceLauncherGlobal\Launcher.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $exe) { Write-Host "STEP no launcher"; exit 1 }
+          Start-Process $exe
+          foreach ($s in 20, 40) {
+            Start-Sleep -Seconds 20
+            $procs = Get-Process | Where-Object { $_.Name -like '*SilverPalace*' -or $_.Name -eq 'Launcher' } | ForEach-Object { $_.Name }
+            Write-Host "STEP after ${s}s processes: $($procs -join ', ')"
+            Shot "win-$s"
+          }
