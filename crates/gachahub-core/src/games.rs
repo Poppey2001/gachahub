@@ -43,6 +43,9 @@ pub struct Game {
     /// `SilverPalaceLauncherGlobal/Launcher.exe`. Play opens that launcher.
     #[serde(default)]
     pub launch_via: Vec<String>,
+    /// Arguments for that launcher (Silver Palace: `--from-shortcut`).
+    #[serde(default)]
+    pub launch_via_args: Vec<String>,
     /// umu-launcher game id (selects protonfixes from the umu database),
     /// e.g. `umu-genshin`; `umu-default` when unset.
     #[serde(default)]

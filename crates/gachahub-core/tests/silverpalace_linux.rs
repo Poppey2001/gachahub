@@ -140,8 +140,17 @@ async fn silverpalace_linux_e2e() {
         .find(|p| p.is_file());
     println!("STEP launcher app: {app:?}");
     let variants: Vec<(&str, String, Vec<String>)> = vec![
-        ("shortcut", launcher_exe.to_string_lossy().into_owned(), vec!["--from-shortcut".into()]),
-        ("app", app.map(|p| p.to_string_lossy().into_owned()).unwrap_or_default(), Vec::new()),
+        (
+            "shortcut",
+            launcher_exe.to_string_lossy().into_owned(),
+            vec!["--from-shortcut".into()],
+        ),
+        (
+            "app",
+            app.map(|p| p.to_string_lossy().into_owned())
+                .unwrap_or_default(),
+            Vec::new(),
+        ),
     ];
     for (tag, exe, args) in variants {
         if exe.is_empty() {
@@ -183,13 +192,29 @@ async fn silverpalace_linux_e2e() {
         let _ = Command::new("pkill").args(["-f", "Launcher.exe"]).status();
         tokio::time::sleep(Duration::from_secs(5)).await;
         // what Proton/Wine said
-        for e in std::fs::read_dir("/tmp/proton-logs").into_iter().flatten().flatten() {
+        for e in std::fs::read_dir("/tmp/proton-logs")
+            .into_iter()
+            .flatten()
+            .flatten()
+        {
             let text = std::fs::read_to_string(e.path()).unwrap_or_default();
             let interesting: Vec<&str> = text
                 .lines()
-                .filter(|l| l.contains("err:") || l.contains("Unhandled") || l.contains("exit") || l.contains("vulkan") || l.contains("dxvk") || l.contains("not found") || l.contains("67"))
+                .filter(|l| {
+                    l.contains("err:")
+                        || l.contains("Unhandled")
+                        || l.contains("exit")
+                        || l.contains("vulkan")
+                        || l.contains("dxvk")
+                        || l.contains("not found")
+                        || l.contains("67")
+                })
                 .collect();
-            println!("STEP log {} ({} lines), last relevant:", e.file_name().to_string_lossy(), text.lines().count());
+            println!(
+                "STEP log {} ({} lines), last relevant:",
+                e.file_name().to_string_lossy(),
+                text.lines().count()
+            );
             for l in interesting.iter().rev().take(25).rev() {
                 println!("LOG {tag} {}", &l[..l.len().min(220)]);
             }

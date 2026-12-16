@@ -605,6 +605,9 @@
     ],
     "launchVia": [
       "SilverPalaceLauncherGlobal/Launcher.exe"
+    ],
+    "launchViaArgs": [
+      "--from-shortcut"
     ]
   }
 ]

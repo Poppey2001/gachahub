@@ -22,6 +22,8 @@
 - Linux/Steam Deck: Der Launcher wird aus dem offiziellen Installer **entpackt** statt den Installer unter
   Proton auszuführen (Installer hängen dort oft) – wie Nadare. Fehlt 7-Zip (SteamOS), lädt GachaHub die
   offizielle Linux-Version von 7-zip.org. Danach startet der Launcher direkt zum Herunterladen des Spiels.
+- Getestet auf echten CI-Rechnern: Windows (Launcher startet, „Download Game“) und Linux mit Proton/umu
+  (Launcher entpackt, WebView2 installiert, Launcher öffnet sich). Start mit `--from-shortcut` wie Nadare.
 - Im Katalog. GachaHub lädt den offiziellen Launcher über den Download-Link der offiziellen Website,
   installiert ihn (Windows nativ, Linux im Proton-Präfix) und erkennt das Spiel danach automatisch.
   Das Spiel startet nur über seinen Launcher – „Spielen“ öffnet ihn.

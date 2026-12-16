@@ -163,7 +163,12 @@ impl GachaHubApp {
                         Ok(l) => l,
                         Err(e) => return Msg::Notice(Err(e)),
                     };
-                    return match GachaHubApp::spawn_for_game(&gid, &r, &launcher.to_string_lossy(), Vec::new()) {
+                    return match GachaHubApp::spawn_for_game(
+                        &gid,
+                        &r,
+                        &launcher.to_string_lossy(),
+                        game.launch_via_args.clone(),
+                    ) {
                         Ok(_) => Msg::Notice(Ok(tr(
                             "Offizieller Launcher installiert und gestartet – lade das Spiel dort herunter. GachaHub erkennt es danach automatisch.",
                             "Official launcher installed and started – download the game there. GachaHub detects it automatically afterwards.",

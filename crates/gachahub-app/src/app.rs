@@ -1635,7 +1635,7 @@ impl GachaHubApp {
                 gachahub_core::umu::ensure_blocking()
                     .map_err(|e| format!("umu-launcher could not be installed: {e}"))?;
             }
-            return Self::spawn_for_game(gid, r, &launcher, Vec::new());
+            return Self::spawn_for_game(gid, r, &launcher, game.launch_via_args.clone());
         }
         if gachahub_core::umu::needed_for(r.runtime.as_str(), &r.executable_path) {
             gachahub_core::umu::ensure_blocking()
