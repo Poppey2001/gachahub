@@ -48,17 +48,33 @@ Spiel-EXE wird automatisch gefunden.
 
 ## Steam Deck (SteamOS, CachyOS Handheld & Co.)
 
-1. Im **Desktop-Modus** ein Terminal (Konsole) öffnen und GachaHub installieren:
-   `curl -fsSL https://raw.githubusercontent.com/Poppey2001/gachahub/main/packaging/linux/get.sh | bash`
-   (installiert nach `~/.local`, kein Root nötig – funktioniert auch auf dem schreibgeschützten SteamOS).
-2. GachaHub starten, Spiele installieren (für die SD-Karte im Installationsfenster `/run/media/…` wählen).
-3. *Einstellungen → Allgemein → Steam & Steam Deck*: **GachaHub zu Steam hinzufügen** und
-   **Installierte Spiele hinzufügen**. Steam neu starten.
-4. Im **Gaming-Modus** erscheinen GachaHub und die Spiele in der Bibliothek unter „Nicht-Steam“.
-   Spiele starten direkt (`gachahub --launch <spiel>`), ohne Launcher-Fenster; Spielzeit wird gezählt.
+**Installieren – ohne Terminal:**
+1. Im **Desktop-Modus** von der Release-Seite `GachaHub-Installer.desktop` herunterladen.
+2. Doppelklicken (bei Nachfrage „Ausführen“). GachaHub wird nach `~/.local` installiert – kein Root,
+   auch auf dem schreibgeschützten SteamOS – **und direkt in Steam eingetragen**.
+3. Steam neu starten → GachaHub ist im **Gaming-Modus** unter „Nicht-Steam“.
 
-Spiele laufen über Proton mit **umu-launcher**. Ist er nicht installiert (SteamOS), lädt GachaHub ihn beim
-ersten Spielstart selbst (`~/.local/share/gachahub/tools/umu`). Auf CachyOS werden vorhandene Pakete
+Alternativ im Terminal: `curl -fsSL https://raw.githubusercontent.com/Poppey2001/gachahub/main/packaging/linux/get.sh | bash`
+
+**Was GachaHub auf dem Deck automatisch erledigt:**
+- lädt **umu-launcher** (Proton außerhalb von Steam) beim ersten Spielstart, falls er fehlt;
+- startet jedes Spiel mit seiner **umu-Spiel-ID**, damit die passenden Proton-Fixes greifen
+  (Genshin, Zenless Zone Zero, Wuthering Waves, Arknights: Endfield); GFL2 (Haoplay) mit der ID, die es braucht;
+- installiert **WebView2** einmalig in die Proton-Umgebung, wo ein Login-Fenster/Launcher es braucht
+  (GFL2 Haoplay, Silver Palace);
+- trägt **neu installierte Spiele automatisch in Steam** ein (abschaltbar unter Einstellungen → Steam & Steam Deck);
+- Spiele starten im Gaming-Modus direkt (`gachahub --launch <spiel>`), Spielzeit wird gezählt.
+
+| Spiel | Weg auf dem Deck | Stand |
+|---|---|---|
+| Genshin, ZZZ, Wuthering Waves, Endfield | Direkt-Download + umu mit Proton-Fixes | laut Community spielbar |
+| Star Rail, HI3, Arknights, Snowbreak, GFL2 (Darkwinter) | Direkt-Download + umu | laut Community meist spielbar |
+| GFL2 (Haoplay) | Direkt-Download + umu-ID 0 + WebView2 | Anmeldefenster laut Community ok, mehr ungetestet |
+| Blue Archive, Limbus, PGR, Reverse: 1999, ToF | über Steam (Proton von Steam) | wie die Steam-Version |
+| Silver Palace | offizieller Launcher + WebView2 | ungetestet |
+| NTE | offizieller Launcher, Anti-Cheat | unter Proton unsicher |
+
+Spiele laufen über Proton mit **umu-launcher**. Auf CachyOS werden vorhandene Pakete
 (`umu-launcher`, `proton-cachyos`) genutzt.
 
 **Controller:** Steuerkreuz/Stick = Fokus bewegen, Ⓐ = auswählen, Ⓑ = zurück, Ⓨ/☰ = Spielen,

@@ -16,6 +16,18 @@ fn main() -> eframe::Result {
     gachahub_core::self_update::cleanup_old_versions();
     // Steam shortcut: start one game directly (Game Mode / Big Picture)
     let args: Vec<String> = std::env::args().collect();
+    if args.iter().any(|a| a == "--add-to-steam") {
+        match headless::add_to_steam() {
+            Ok(msg) => {
+                println!("GachaHub: {msg}");
+                return Ok(());
+            }
+            Err(e) => {
+                eprintln!("GachaHub: {e}");
+                std::process::exit(1);
+            }
+        }
+    }
     if let Some(game_id) = headless::launch_arg(&args) {
         match headless::launch(&game_id) {
             Ok(()) => return Ok(()),

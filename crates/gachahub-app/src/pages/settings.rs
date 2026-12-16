@@ -284,7 +284,7 @@ impl GachaHubApp {
             );
         });
 
-        self.settings_steam_card(ui);
+        changed |= self.settings_steam_card(ui);
 
         theme::section_label(ui, tr("Oberfläche", "Interface"));
         theme::card().show(ui, |ui| {

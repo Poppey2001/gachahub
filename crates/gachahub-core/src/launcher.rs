@@ -275,14 +275,9 @@ pub fn launch_exe(
         if !configured_runner_path.is_empty() {
             cmd.env("PROTONPATH", &configured_runner_path);
         }
-        cmd.env(
-            "GAMEID",
-            if game_id == "genshin" {
-                "umu-genshin"
-            } else {
-                "umu-default"
-            },
-        );
+        // umu database id → protonfixes for this game (an edition-specific id
+        // comes in through `environment_variables`, which are applied after this)
+        cmd.env("GAMEID", crate::games::umu_id(game_id, None));
     }
     if mango_hud_enabled {
         cmd.env("MANGOHUD", "1");

@@ -141,7 +141,17 @@ impl GachaHubApp {
         let r = self.cfg.resolved(game_id);
         let gid = game_id.to_string();
         let exe = installer.to_string_lossy().into_owned();
+        let game = self.game(game_id).cloned();
         self.backend.blocking(move || {
+            // Linux: the launcher's window needs WebView2 in the prefix (installed once)
+            if let Some(game) = &game {
+                GachaHubApp::prepare_prefix(game, &r);
+                if gachahub_core::umu::needed_for(r.runtime.as_str(), &exe) {
+                    if let Err(e) = gachahub_core::umu::ensure_blocking() {
+                        return Msg::Notice(Err(format!("umu-launcher: {e}")));
+                    }
+                }
+            }
             match GachaHubApp::spawn_for_game(&gid, &r, &exe, Vec::new()) {
                 Ok(_) => Msg::Notice(Ok(tr(
                     "Offizieller Installer gestartet – installiere das Spiel dort. GachaHub erkennt es danach automatisch.",
@@ -198,6 +208,7 @@ impl GachaHubApp {
         }
         self.game_errors.remove(game_id);
         self.dirty_now();
+        self.auto_add_to_steam(game_id);
         let name = self
             .game(game_id)
             .map(|g| g.name.clone())

@@ -11,7 +11,7 @@ use eframe::egui::{self, RichText};
 use std::path::PathBuf;
 
 /// GachaHub's icon as a PNG file Steam can show.
-fn gachahub_icon_file() -> Option<PathBuf> {
+pub fn gachahub_icon_file() -> Option<PathBuf> {
     let dir = directories::ProjectDirs::from("", "", "gachahub")?
         .data_dir()
         .to_path_buf();
@@ -87,7 +87,8 @@ impl GachaHubApp {
     }
 
     /// Settings → General: "Steam & Steam Deck" card.
-    pub fn settings_steam_card(&mut self, ui: &mut egui::Ui) {
+    pub fn settings_steam_card(&mut self, ui: &mut egui::Ui) -> bool {
+        let mut changed = false;
         theme::section_label(ui, tr("Steam & Steam Deck", "Steam & Steam Deck"));
         theme::card().show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -132,6 +133,15 @@ impl GachaHubApp {
                 .color(theme::MUTED),
             );
 
+            ui.add_space(6.0);
+            changed |= ui.checkbox(
+                &mut self.cfg.global.steam_auto_add,
+                tr(
+                    "Neu installierte Spiele automatisch zu Steam hinzufügen (Steam Deck / Gaming-Linux)",
+                    "Add newly installed games to Steam automatically (Steam Deck / gaming Linux)",
+                ),
+            ).changed();
+
             if cfg!(target_os = "linux") {
                 ui.add_space(10.0);
                 ui.separator();
@@ -163,5 +173,6 @@ impl GachaHubApp {
                 });
             }
         });
+        changed
     }
 }

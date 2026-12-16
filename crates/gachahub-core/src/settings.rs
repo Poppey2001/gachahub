@@ -126,6 +126,8 @@ pub struct GlobalSettings {
     pub animated_backgrounds: bool,
     /// Load official game icons (HoYoPlay, App Store, game website) and cache them.
     pub official_icons: bool,
+    /// On SteamOS/CachyOS & co.: add newly installed games to Steam (Game Mode).
+    pub steam_auto_add: bool,
     pub background_dim: u8,
     pub default_install_path: String,
     pub parallel_downloads: u8,
@@ -159,6 +161,7 @@ impl Default for GlobalSettings {
             language: Language::De,
             animated_backgrounds: true,
             official_icons: true,
+            steam_auto_add: true,
             background_dim: 58,
             default_install_path: "~/Games/GachaHub/Games".into(),
             parallel_downloads: 8,
@@ -308,6 +311,8 @@ impl GameSettings {
 /// Effective settings after merging per-game overrides over global defaults.
 #[derive(Debug, Clone)]
 pub struct ResolvedGameSettings {
+    /// Chosen official edition (GFL2: darkwinter / haoplay).
+    pub edition: Option<String>,
     pub install_path: String,
     pub executable_path: String,
     pub runtime: RuntimeKind,
@@ -356,6 +361,7 @@ pub fn resolve(
     };
 
     ResolvedGameSettings {
+        edition: over.and_then(|g| g.edition.clone()),
         install_path: pick_str(
             |g| &g.install_path,
             format!("{}/{game_id}", global.default_install_path),

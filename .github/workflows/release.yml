@@ -151,20 +151,32 @@ jobs:
           install -m755 packaging/linux/install.sh packaging/linux/uninstall.sh "$PKG/"
           install -m644 README.md CHANGELOG.md "$PKG/"
           tar -C dist -czf dist/gachahub-linux-x86_64.tar.gz gachahub-linux-x86_64
+          cp packaging/linux/GachaHub-Installer.desktop dist/
       - uses: actions/upload-artifact@v4
         with:
           name: gachahub-linux
-          path: dist/gachahub-linux-x86_64.tar.gz
+          path: |
+            dist/gachahub-linux-x86_64.tar.gz
+            dist/GachaHub-Installer.desktop
 
   publish:
     name: Publish GitHub Release
     needs: [meta, windows, linux]
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           path: dist
           merge-multiple: true
+      - name: Release notes from CHANGELOG
+        run: |
+          {
+            # newest CHANGELOG section (until the next "# GachaHub" heading)
+            awk 'NR>1 && /^# GachaHub/{exit} {print}' CHANGELOG.md | sed '1d'
+            echo
+            cat packaging/release-download.md
+          } > release-notes.md
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ needs.meta.outputs.tag }}
@@ -172,28 +184,13 @@ jobs:
           name: GachaHub ${{ needs.meta.outputs.tag }}
           prerelease: ${{ needs.meta.outputs.prerelease }}
           make_latest: ${{ needs.meta.outputs.prerelease == 'false' }}
-          generate_release_notes: true
+          body_path: release-notes.md
           files: |
             dist/gachahub-setup.exe
             dist/gachahub.exe
             dist/gachahub-windows-x64.zip
             dist/gachahub-linux-x86_64.tar.gz
-          body: |
-            ## Download
-
-            **Windows:** `gachahub-setup.exe` herunterladen und ausführen – installiert GachaHub mit
-            Startmenü-Eintrag (keine Adminrechte nötig, deinstallierbar über „Apps & Features“).
-            Portabel ohne Installation: `gachahub.exe`.
-
-            **Linux:** im Terminal
-
-            ```bash
-            curl -fsSL https://raw.githubusercontent.com/Poppey2001/gachahub/main/packaging/linux/get.sh | bash
-            ```
-
-            oder `gachahub-linux-x86_64.tar.gz` entpacken und `./install.sh` ausführen.
-
-            Bereits installiert? GachaHub aktualisiert sich selbst (Einstellungen → Allgemein → GachaHub).
+            dist/GachaHub-Installer.desktop
 
   cleanup:
     name: Remove old pre-releases

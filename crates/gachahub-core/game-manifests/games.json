@@ -67,7 +67,8 @@
     "steamNames": [
       "Arknights: Endfield"
     ],
-    "website": "https://endfield.gryphline.com/en-us"
+    "website": "https://endfield.gryphline.com/en-us",
+    "umuId": "umu-endfield"
   },
   {
     "id": "genshin",
@@ -98,7 +99,8 @@
     },
     "xxmiImporter": "GIMI",
     "subtitleDe": "Tauche ein in eine weite magische Welt",
-    "website": "https://genshin.hoyoverse.com/en/"
+    "website": "https://genshin.hoyoverse.com/en/",
+    "umuId": "umu-genshin"
   },
   {
     "id": "hsr",
@@ -160,7 +162,8 @@
     },
     "xxmiImporter": "ZZMI",
     "subtitleDe": "Willkommen in New Eridu",
-    "website": "https://zenless.hoyoverse.com/en-us/"
+    "website": "https://zenless.hoyoverse.com/en-us/",
+    "umuId": "umu-zenlesszonezero"
   },
   {
     "id": "wuwa",
@@ -195,7 +198,8 @@
     "steamNames": [
       "Wuthering Waves"
     ],
-    "website": "https://wutheringwaves.kurogames.com/en/main"
+    "website": "https://wutheringwaves.kurogames.com/en/main",
+    "umuId": "umu-3513350"
   },
   {
     "id": "gfl2",
@@ -271,7 +275,8 @@
           "GF2Exilium",
           "Exilium",
           "GF2"
-        ]
+        ],
+        "umuId": "0"
       }
     ],
     "website": "https://gf2exilium.sunborngame.com/"

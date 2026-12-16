@@ -922,6 +922,19 @@ impl GachaHubApp {
         }
         self.dirty_since.get_or_insert(0.0);
         self.refresh_installed_versions();
+        if job.kind == "install" {
+            self.auto_add_to_steam(&game_id);
+        }
+    }
+
+    /// Steam Deck & co.: a freshly installed game goes straight into Steam (Game Mode).
+    pub fn auto_add_to_steam(&mut self, game_id: &str) {
+        if self.cfg.global.steam_auto_add
+            && gachahub_core::umu::gaming_distro().is_some()
+            && !self.is_steam_game(game_id)
+        {
+            self.add_to_steam(false, vec![game_id.to_string()]);
+        }
     }
 
     // ------------------------------------------------------------ messages
@@ -1522,6 +1535,12 @@ impl GachaHubApp {
         exe: &str,
         args: Vec<String>,
     ) -> Result<(gachahub_core::launcher::LaunchResult, std::process::Child), String> {
+        let mut env = r.environment_variables.clone();
+        // edition-specific umu id (GFL2 Haoplay only starts with id 0); user values win
+        if r.edition.is_some() {
+            env.entry("GAMEID".into())
+                .or_insert_with(|| gachahub_core::games::umu_id(game_id, r.edition.as_deref()));
+        }
         gachahub_core::launcher::launch_exe(
             game_id,
             exe,
@@ -1530,7 +1549,7 @@ impl GachaHubApp {
             &r.runner_path,
             &r.prefix_path,
             args,
-            r.environment_variables.clone(),
+            env,
             r.gamescope_enabled,
             r.game_mode_enabled,
             r.mango_hud_enabled,
@@ -1599,6 +1618,7 @@ impl GachaHubApp {
         if r.executable_path.is_empty() {
             return Err("no game executable set".into());
         }
+        Self::prepare_prefix(game, r);
         // games that only start through their publisher's launcher (Silver Palace)
         if !game.launch_via.is_empty() {
             let prefix = gachahub_core::expand_user(&r.prefix_path);
@@ -1642,6 +1662,37 @@ impl GachaHubApp {
                     args.extend(gachahub_core::kuro::launch_args(gid));
                 }
                 Self::spawn_for_game(gid, r, &r.executable_path, args)
+            }
+        }
+    }
+
+    /// Linux: one-time prefix preparation some games need (WebView2 for login
+    /// windows / launchers). Best effort – the game is started either way.
+    pub(crate) fn prepare_prefix(game: &Game, r: &gachahub_core::settings::ResolvedGameSettings) {
+        if !cfg!(target_os = "linux")
+            || !gachahub_core::webview2::needed(&game.id, r.edition.as_deref())
+            || !gachahub_core::umu::needed_for(r.runtime.as_str(), "x.exe")
+        {
+            return;
+        }
+        let prefix = gachahub_core::expand_user(&r.prefix_path);
+        if gachahub_core::webview2::installed(&prefix)
+            || gachahub_core::umu::ensure_blocking().is_err()
+        {
+            return;
+        }
+        let Ok(installer) = gachahub_core::webview2::installer_blocking() else {
+            return;
+        };
+        let installer = installer.to_string_lossy().into_owned();
+        if let Ok((_, mut child)) = Self::spawn_for_game(
+            &game.id,
+            r,
+            &installer,
+            gachahub_core::webview2::install_args(),
+        ) {
+            if child.wait().is_ok_and(|s| s.success()) {
+                gachahub_core::webview2::mark_installed(&prefix);
             }
         }
     }

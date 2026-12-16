@@ -1678,5 +1678,9 @@
  "Launcher and game run in the same Proton prefix.": {
   "es": "El launcher y el juego se ejecutan en el mismo prefijo de Proton.",
   "fr": "Le launcher et le jeu tournent dans le même préfixe Proton."
+ },
+ "Add newly installed games to Steam automatically (Steam Deck / gaming Linux)": {
+  "es": "Añadir automáticamente a Steam los juegos recién instalados (Steam Deck / Linux para juegos)",
+  "fr": "Ajouter automatiquement à Steam les jeux nouvellement installés (Steam Deck / Linux gaming)"
  }
 }

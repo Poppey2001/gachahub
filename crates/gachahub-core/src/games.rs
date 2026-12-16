@@ -43,6 +43,10 @@ pub struct Game {
     /// `SilverPalaceLauncherGlobal/Launcher.exe`. Play opens that launcher.
     #[serde(default)]
     pub launch_via: Vec<String>,
+    /// umu-launcher game id (selects protonfixes from the umu database),
+    /// e.g. `umu-genshin`; `umu-default` when unset.
+    #[serde(default)]
+    pub umu_id: Option<String>,
     /// Official website (source of the official icon, fetched at runtime).
     #[serde(default)]
     pub website: Option<String>,
@@ -69,6 +73,9 @@ pub struct OfficialLauncher {
     pub installer_urls: Vec<String>,
     /// Official website (fallback when no installer download works).
     pub website: String,
+    /// umu game id for this edition (overrides the game's), see `Game::umu_id`.
+    #[serde(default)]
+    pub umu_id: Option<String>,
     /// Folder / program names the finished installation shows up under.
     #[serde(default)]
     pub detect_names: Vec<String>,
@@ -117,10 +124,36 @@ impl Game {
     }
 }
 
+/// umu game id for a game (and edition): the edition's, the game's, else `umu-default`.
+pub fn umu_id(game_id: &str, edition: Option<&str>) -> String {
+    let registry = GameRegistry::builtin();
+    let Some(game) = registry.games.iter().find(|g| g.id == game_id) else {
+        return "umu-default".into();
+    };
+    edition
+        .and_then(|e| game.official_launchers.iter().find(|l| l.id == e))
+        .and_then(|l| l.umu_id.clone())
+        .or_else(|| game.umu_id.clone())
+        .unwrap_or_else(|| "umu-default".into())
+}
+
 impl GameRegistry {
     pub fn builtin() -> Self {
         let raw = include_str!("../game-manifests/games.json");
         let games: Vec<Game> = serde_json::from_str(raw).expect("invalid built-in game manifest");
         Self { games }
+    }
+}
+
+#[cfg(test)]
+mod umu_tests {
+    #[test]
+    fn umu_ids_per_game_and_edition() {
+        assert_eq!(super::umu_id("genshin", None), "umu-genshin");
+        assert_eq!(super::umu_id("wuwa", None), "umu-3513350");
+        assert_eq!(super::umu_id("endfield", None), "umu-endfield");
+        assert_eq!(super::umu_id("gfl2", Some("haoplay")), "0");
+        assert_eq!(super::umu_id("gfl2", Some("darkwinter")), "umu-default");
+        assert_eq!(super::umu_id("hsr", None), "umu-default");
     }
 }

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=GachaHub installieren / aktualisieren
+Name[en]=Install / update GachaHub
+Comment=Lädt die neueste GachaHub-Version, installiert sie und trägt sie in Steam ein
+Comment[en]=Downloads the latest GachaHub, installs it and adds it to Steam
+Icon=system-software-install
+Terminal=true
+Exec=bash -c 'curl -fsSL https://raw.githubusercontent.com/Poppey2001/gachahub/main/packaging/linux/get.sh | bash; echo; read -rp "Fertig – Enter zum Schließen / done – press Enter"'

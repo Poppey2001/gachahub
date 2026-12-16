@@ -39,6 +39,36 @@ pub fn launch(game_id: &str) -> Result<(), String> {
     cfg.save()
 }
 
+/// `gachahub --add-to-steam`: add GachaHub and every installed non-Steam game to
+/// Steam (used by the Linux installer on the Steam Deck). Prints the result.
+pub fn add_to_steam() -> Result<String, String> {
+    let cfg = Config::load();
+    let registry = GameRegistry::builtin();
+    let icon = crate::pages::gachahub_icon_file();
+    let mut shortcuts = vec![gachahub_core::steam_shortcuts::gachahub_shortcut(icon)?];
+    for id in &cfg.library {
+        let Some(gs) = cfg.games.get(id) else {
+            continue;
+        };
+        let installed = gs.executable_path.as_deref().is_some_and(|p| !p.is_empty());
+        if !installed || gs.steam_app_id.is_some() {
+            continue;
+        }
+        if let Some(game) = registry.games.iter().find(|g| &g.id == id) {
+            let icon = crate::app::official_icon_cache(id);
+            shortcuts.push(gachahub_core::steam_shortcuts::game_shortcut(
+                id,
+                &game.name,
+                icon.is_file().then_some(icon),
+            )?);
+        }
+    }
+    let (accounts, added) = gachahub_core::steam_shortcuts::add(&shortcuts)?;
+    Ok(format!(
+        "{added} Eintrag/Einträge in {accounts} Steam-Konto/Konten hinzugefügt"
+    ))
+}
+
 /// `--launch <id>` / `--launch=<id>` from the command line.
 pub fn launch_arg(args: &[String]) -> Option<String> {
     let mut it = args.iter().skip(1);

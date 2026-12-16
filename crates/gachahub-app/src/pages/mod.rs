@@ -9,6 +9,7 @@ pub mod mover;
 mod runners;
 mod settings;
 mod steamdeck;
+pub use steamdeck::gachahub_icon_file;
 
 use crate::theme;
 use eframe::egui::{self, Color32, Margin, Pos2, Rect, RichText};

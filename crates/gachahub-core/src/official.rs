@@ -394,6 +394,7 @@ mod tests {
                 format!("http://127.0.0.1:{port}/pc/GF2_v9.exe"),
             ],
             website: String::new(),
+            umu_id: None,
             detect_names: vec![],
         };
         let dir = std::env::temp_dir().join(format!("gachahub-inst-{}", std::process::id()));

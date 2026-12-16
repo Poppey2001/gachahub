@@ -14,6 +14,7 @@ on:
       - "crates/gachahub-core/src/umu.rs"
       - "crates/gachahub-core/src/seasun.rs"
       - "crates/gachahub-core/src/official.rs"
+      - "crates/gachahub-core/src/webview2.rs"
       - "crates/gachahub-core/game-manifests/games.json"
       - ".github/workflows/live-check.yml"
   schedule:

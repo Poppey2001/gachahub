@@ -1,5 +1,17 @@
 # GachaHub v0.21.0 (in Arbeit)
 
+## Steam Deck: einfacher installieren, mehr läuft von selbst
+- **`GachaHub-Installer.desktop`** auf der Release-Seite: im Desktop-Modus doppelklicken – installiert
+  GachaHub und trägt es **direkt in Steam** ein (`gachahub --add-to-steam`, auch vom Terminal-Installer genutzt).
+- **Neu installierte Spiele landen automatisch in Steam** (nur auf SteamOS/CachyOS & Co., abschaltbar).
+- **umu-Spiel-IDs pro Spiel**: Genshin, Zenless Zone Zero, Wuthering Waves und Arknights: Endfield starten mit
+  ihren IDs aus der umu-Datenbank, damit die passenden Proton-Fixes greifen (vorher nur Genshin).
+  GFL2 (Haoplay) startet mit der ID, die es unter Proton braucht.
+- **WebView2 automatisch**: Für GFL2 (Haoplay) und den Silver-Palace-Launcher installiert GachaHub unter Linux
+  einmalig Microsofts WebView2-Laufzeit (offizieller Standalone-Installer) in die Proton-Umgebung.
+- Release-Seite übersichtlicher: Änderungen aus dem CHANGELOG statt Commit-Liste, Download-Tabelle für
+  Windows, Steam Deck und Linux.
+
 ## Snowbreak direkt herunterladen
 - Snowbreak: Containment Zone (Global-PC) kommt jetzt direkt vom offiziellen Seasun-CDN: öffentliche
   Dateiliste mit MD5 je Datei, fortsetzbar, Updates laden nur geänderte Dateien, „Dateien prüfen“ repariert.
