@@ -132,40 +132,51 @@ async fn silverpalace_linux_e2e() {
         t0.elapsed()
     );
 
-    // 5) start the launcher and look at it
-    let mut env = HashMap::new();
-    env.insert("GAMEID".to_string(), "umu-default".to_string());
-    let (_, mut child) = launcher::launch_exe(
-        "silverpalace",
-        &launcher_exe.to_string_lossy(),
-        "auto",
-        "",
-        "",
-        &prefix.to_string_lossy(),
-        Vec::new(),
-        env,
-        false,
-        false,
-        false,
-        false,
-    )
-    .expect("launcher start");
-    for secs in [20u64, 40, 70] {
-        tokio::time::sleep(Duration::from_secs(if secs == 20 {
-            20
-        } else {
-            secs - if secs == 40 { 20 } else { 40 }
-        }))
-        .await;
-        println!(
-            "STEP launcher after {secs}s: Launcher.exe running={} SilverPalaceLauncherGlobal running={} child_exited={:?}",
-            running("Launcher.exe"),
-            running("SilverPalaceLauncherGlobal"),
-            child.try_wait().ok().flatten().map(|s| s.code())
-        );
-        screenshot(&format!("launcher-{secs}s"));
+    // 5) start the launcher and look at it – two ways
+    let app = std::fs::read_dir(launcher_exe.parent().unwrap())
+        .unwrap()
+        .flatten()
+        .map(|e| e.path().join("SilverPalaceLauncherGlobal.exe"))
+        .find(|p| p.is_file());
+    println!("STEP launcher app: {app:?}");
+    let variants: Vec<(&str, String, Vec<String>)> = vec![
+        ("shortcut", launcher_exe.to_string_lossy().into_owned(), vec!["--from-shortcut".into()]),
+        ("app", app.map(|p| p.to_string_lossy().into_owned()).unwrap_or_default(), Vec::new()),
+    ];
+    for (tag, exe, args) in variants {
+        if exe.is_empty() {
+            continue;
+        }
+        let mut env = HashMap::new();
+        env.insert("GAMEID".to_string(), "umu-default".to_string());
+        let (_, mut child) = launcher::launch_exe(
+            "silverpalace",
+            &exe,
+            "auto",
+            "",
+            "",
+            &prefix.to_string_lossy(),
+            args.clone(),
+            env,
+            false,
+            false,
+            false,
+            false,
+        )
+        .expect("launcher start");
+        for secs in [25u64, 50] {
+            tokio::time::sleep(Duration::from_secs(25)).await;
+            println!(
+                "STEP {tag} {args:?} after {secs}s: SilverPalaceLauncherGlobal running={} child_exited={:?}",
+                running("SilverPalaceLauncherGlobal"),
+                child.try_wait().ok().flatten().map(|s| s.code())
+            );
+            screenshot(&format!("{tag}-{secs}s"));
+        }
+        let _ = child.kill();
+        let _ = Command::new("pkill").args(["-f", "SilverPalace"]).status();
+        let _ = Command::new("pkill").args(["-f", "Launcher.exe"]).status();
+        tokio::time::sleep(Duration::from_secs(5)).await;
     }
-    let _ = child.kill();
-    let _ = Command::new("pkill").args(["-f", "SilverPalace"]).status();
     println!("STEP done ({:?})", t0.elapsed());
 }
