@@ -71,7 +71,7 @@ fn run(prefix: &Path, exe: &str, args: &[&str], max: Duration) -> Option<i32> {
     wait_child(child, max)
 }
 
-#[tokio::test]
+#[tokio::test(flavor = "multi_thread")]
 #[ignore]
 async fn silverpalace_linux_e2e() {
     let t0 = Instant::now();

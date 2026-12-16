@@ -35,14 +35,14 @@ jobs:
           $url = "https://hestore.elementagames.com/api/he/download?appId=sdk_launchen_prod&source=KHNpZ21vYnx8KQ&platform=global_prod"
           Invoke-WebRequest $url -OutFile installer.exe
           Write-Host "STEP installer $((Get-Item installer.exe).Length) bytes"
-      - name: Silent install
+      - name: Unpack installer with 7-Zip (the installer waits for clicks, /S is not supported)
         shell: pwsh
         run: |
-          $p = Start-Process .\installer.exe -ArgumentList '/S' -PassThru
-          if (-not $p.WaitForExit(600000)) { Write-Host "STEP installer timeout"; $p.Kill() }
-          Write-Host "STEP installer exit $($p.ExitCode)"
-          $cands = @("$env:ProgramFiles\SilverPalaceLauncherGlobal", "${env:ProgramFiles(x86)}\SilverPalaceLauncherGlobal", "$env:LOCALAPPDATA\Programs\SilverPalaceLauncherGlobal")
-          foreach ($c in $cands) { if (Test-Path "$c\Launcher.exe") { Write-Host "STEP launcher found: $c\Launcher.exe"; Get-ChildItem $c | ForEach-Object { Write-Host "  $($_.Name)" } } }
+          & "C:\Program Files\7-Zip\7z.exe" l installer.exe | Select-Object -First 20 | ForEach-Object { Write-Host "7Z $_" }
+          $dest = "$env:ProgramFiles\SilverPalaceLauncherGlobal"
+          & "C:\Program Files\7-Zip\7z.exe" x -y "-o$dest" installer.exe | Select-Object -Last 3 | ForEach-Object { Write-Host "7Z $_" }
+          Get-ChildItem $dest | ForEach-Object { Write-Host "STEP content: $($_.Name)" }
+          if (Test-Path "$dest\Launcher.exe") { Write-Host "STEP launcher found: $dest\Launcher.exe" }
       - name: Start launcher and take screenshots
         shell: pwsh
         run: |
