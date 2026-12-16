@@ -117,7 +117,7 @@ async fn silverpalace_linux_e2e() {
     let launcher_exe = found.expect("launcher present after install");
 
     // 4) WebView2 (as GachaHub's prepare_prefix does)
-    let wv = webview2::installer_blocking().expect("webview2 download");
+    let wv = tokio::task::block_in_place(webview2::installer_blocking).expect("webview2 download");
     let code = tokio::task::block_in_place(|| {
         run(
             &prefix,
