@@ -96,49 +96,16 @@ async fn silverpalace_linux_e2e() {
         t0.elapsed()
     );
 
-    // 3) run the installer silently inside a fresh Proton prefix
+    // 3) GachaHub's Linux way: create the prefix (WebView2 below needs it), then
+    //    unpack the launcher from the installer with 7-Zip (no installer under Wine)
     let prefix = std::env::temp_dir().join("sp-prefix");
     let _ = std::fs::remove_dir_all(&prefix);
-    let code = tokio::task::block_in_place(|| {
-        run(
-            &prefix,
-            &installer.to_string_lossy(),
-            &["/S"],
-            Duration::from_secs(900),
-        )
+    let found = tokio::task::block_in_place(|| {
+        official::unpack_launcher(&installer, &sp.launch_via, &prefix)
     });
-    let rel = sp.launch_via.clone();
-    let mut found = official::find_launcher(&rel, Some(&prefix));
-    println!(
-        "STEP silent installer exit={code:?} launcher={found:?} ({:?})",
-        t0.elapsed()
-    );
-    screenshot("after-installer");
-
-    // 3b) fallback: unpack the installer with 7-Zip (Nadare's approach)
-    if found.is_none() {
-        let target = prefix.join("drive_c/Program Files/SilverPalaceLauncherGlobal");
-        std::fs::create_dir_all(&target).unwrap();
-        let out = Command::new("7z")
-            .arg("x")
-            .arg("-y")
-            .arg(format!("-o{}", target.display()))
-            .arg(&installer)
-            .output()
-            .expect("7z");
-        println!(
-            "STEP 7z exit={:?} {}",
-            out.status.code(),
-            String::from_utf8_lossy(&out.stdout)
-                .lines()
-                .rev()
-                .take(3)
-                .collect::<Vec<_>>()
-                .join(" | ")
-        );
-        found = official::find_launcher(&rel, Some(&prefix));
-        println!("STEP after 7z launcher={found:?}");
-        if let Ok(entries) = std::fs::read_dir(&target) {
+    println!("STEP unpack_launcher: {found:?} ({:?})", t0.elapsed());
+    if let Ok(l) = &found {
+        if let Ok(entries) = std::fs::read_dir(l.parent().unwrap()) {
             let names: Vec<_> = entries
                 .flatten()
                 .map(|e| e.file_name().to_string_lossy().into_owned())
@@ -146,6 +113,7 @@ async fn silverpalace_linux_e2e() {
             println!("STEP launcher folder: {names:?}");
         }
     }
+    let found = found.ok();
     let launcher_exe = found.expect("launcher present after install");
 
     // 4) WebView2 (as GachaHub's prepare_prefix does)

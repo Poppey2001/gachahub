@@ -26,6 +26,7 @@ pub mod seasun;
 pub mod self_update;
 pub mod session;
 pub mod settings;
+pub mod sevenzip;
 pub mod sophon;
 pub mod steam;
 pub mod steam_shortcuts;

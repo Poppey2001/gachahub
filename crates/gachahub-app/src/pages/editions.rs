@@ -145,11 +145,32 @@ impl GachaHubApp {
         self.backend.blocking(move || {
             // Linux: the launcher's window needs WebView2 in the prefix (installed once)
             if let Some(game) = &game {
-                GachaHubApp::prepare_prefix(game, &r);
                 if gachahub_core::umu::needed_for(r.runtime.as_str(), &exe) {
                     if let Err(e) = gachahub_core::umu::ensure_blocking() {
                         return Msg::Notice(Err(format!("umu-launcher: {e}")));
                     }
+                }
+                GachaHubApp::prepare_prefix(game, &r);
+                // Linux + a game that starts through its launcher: unpack the launcher
+                // into the prefix instead of running the installer under Wine
+                if cfg!(target_os = "linux") && !game.launch_via.is_empty() {
+                    let prefix = gachahub_core::expand_user(&r.prefix_path);
+                    let launcher = match gachahub_core::official::unpack_launcher(
+                        std::path::Path::new(&exe),
+                        &game.launch_via,
+                        &prefix,
+                    ) {
+                        Ok(l) => l,
+                        Err(e) => return Msg::Notice(Err(e)),
+                    };
+                    return match GachaHubApp::spawn_for_game(&gid, &r, &launcher.to_string_lossy(), Vec::new()) {
+                        Ok(_) => Msg::Notice(Ok(tr(
+                            "Offizieller Launcher installiert und gestartet – lade das Spiel dort herunter. GachaHub erkennt es danach automatisch.",
+                            "Official launcher installed and started – download the game there. GachaHub detects it automatically afterwards.",
+                        )
+                        .into())),
+                        Err(e) => Msg::Notice(Err(e)),
+                    };
                 }
             }
             match GachaHubApp::spawn_for_game(&gid, &r, &exe, Vec::new()) {

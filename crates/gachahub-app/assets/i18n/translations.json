@@ -1682,5 +1682,9 @@
  "Add newly installed games to Steam automatically (Steam Deck / gaming Linux)": {
   "es": "Añadir automáticamente a Steam los juegos recién instalados (Steam Deck / Linux para juegos)",
   "fr": "Ajouter automatiquement à Steam les jeux nouvellement installés (Steam Deck / Linux gaming)"
+ },
+ "Official launcher installed and started – download the game there. GachaHub detects it automatically afterwards.": {
+  "es": "Launcher oficial instalado e iniciado: descarga allí el juego. GachaHub lo detectará automáticamente después.",
+  "fr": "Launcher officiel installé et lancé – téléchargez-y le jeu. GachaHub le détectera ensuite automatiquement."
  }
 }

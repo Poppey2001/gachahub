@@ -114,6 +114,34 @@ fn name_matches(candidate: &str, names: &[String]) -> bool {
         })
 }
 
+/// Linux: install a publisher launcher by unpacking its installer into the
+/// prefix (`Program Files/<first part of launch_via>`), instead of running the
+/// installer under Wine (installers often hang there). Returns the launcher.
+pub fn unpack_launcher(
+    installer: &Path,
+    launch_via: &[String],
+    prefix: &Path,
+) -> Result<PathBuf, String> {
+    let first = launch_via.first().ok_or("no launcher path known")?;
+    let folder = first.split(['/', '\\']).next().unwrap_or_default();
+    if folder.is_empty() || folder == ".." {
+        return Err("bad launcher path".into());
+    }
+    let dest = prefix.join("drive_c").join("Program Files").join(folder);
+    let staging = prefix
+        .join("drive_c")
+        .join("Program Files")
+        .join(format!("{folder}.gachahub-new"));
+    let _ = std::fs::remove_dir_all(&staging);
+    crate::sevenzip::extract(installer, &staging)?;
+    // NSIS keeps a "$PLUGINSDIR" and an uninstaller next to the program files
+    let _ = std::fs::remove_dir_all(staging.join("$PLUGINSDIR"));
+    let _ = std::fs::remove_dir_all(&dest);
+    std::fs::rename(&staging, &dest).map_err(|e| e.to_string())?;
+    find_launcher(launch_via, Some(prefix))
+        .ok_or_else(|| "the installer did not contain the launcher".into())
+}
+
 /// Locate a publisher launcher (`relative` paths below `Program Files`, see
 /// `Game::launch_via`). Windows: the Program Files folders and
 /// `%LOCALAPPDATA%\Programs`; Linux: the same folders inside the Wine prefix.

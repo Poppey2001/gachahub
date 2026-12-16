@@ -9,6 +9,8 @@ on:
     paths:
       - ".github/workflows/silverpalace-test.yml"
       - "crates/gachahub-core/tests/silverpalace_linux.rs"
+      - "crates/gachahub-core/src/official.rs"
+      - "crates/gachahub-core/src/sevenzip.rs"
 
 jobs:
   linux:
@@ -18,7 +20,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - name: Install dependencies
-        run: sudo apt-get update && sudo apt-get install -y libudev-dev xvfb imagemagick p7zip-full x11-utils
+        run: sudo apt-get update && sudo apt-get install -y libudev-dev xvfb imagemagick x11-utils
       - uses: Swatinem/rust-cache@v2
       - name: Silver Palace on Linux (Proton via umu)
         run: xvfb-run -a -s "-screen 0 1280x800x24" cargo test -p gachahub-core --test silverpalace_linux -- --ignored --nocapture
