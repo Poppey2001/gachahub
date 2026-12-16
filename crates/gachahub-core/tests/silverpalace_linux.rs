@@ -149,6 +149,9 @@ async fn silverpalace_linux_e2e() {
         }
         let mut env = HashMap::new();
         env.insert("GAMEID".to_string(), "umu-default".to_string());
+        env.insert("PROTON_LOG".to_string(), "1".to_string());
+        env.insert("PROTON_LOG_DIR".to_string(), "/tmp/proton-logs".to_string());
+        let _ = std::fs::create_dir_all("/tmp/proton-logs");
         let (_, mut child) = launcher::launch_exe(
             "silverpalace",
             &exe,
@@ -177,6 +180,19 @@ async fn silverpalace_linux_e2e() {
         let _ = Command::new("pkill").args(["-f", "SilverPalace"]).status();
         let _ = Command::new("pkill").args(["-f", "Launcher.exe"]).status();
         tokio::time::sleep(Duration::from_secs(5)).await;
+        // what Proton/Wine said
+        for e in std::fs::read_dir("/tmp/proton-logs").into_iter().flatten().flatten() {
+            let text = std::fs::read_to_string(e.path()).unwrap_or_default();
+            let interesting: Vec<&str> = text
+                .lines()
+                .filter(|l| l.contains("err:") || l.contains("Unhandled") || l.contains("exit") || l.contains("vulkan") || l.contains("dxvk") || l.contains("not found"))
+                .collect();
+            println!("STEP log {} ({} lines), last relevant:", e.file_name().to_string_lossy(), text.lines().count());
+            for l in interesting.iter().rev().take(25).rev() {
+                println!("LOG {tag} {}", &l[..l.len().min(220)]);
+            }
+            let _ = std::fs::remove_file(e.path());
+        }
     }
     println!("STEP done ({:?})", t0.elapsed());
 }
