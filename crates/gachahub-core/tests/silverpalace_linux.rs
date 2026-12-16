@@ -150,6 +150,8 @@ async fn silverpalace_linux_e2e() {
         let mut env = HashMap::new();
         env.insert("GAMEID".to_string(), "umu-default".to_string());
         env.insert("PROTON_LOG".to_string(), "1".to_string());
+        // CI machines have no GPU: DXVK cannot start there, use WineD3D (OpenGL) instead
+        env.insert("PROTON_USE_WINED3D".to_string(), "1".to_string());
         env.insert("PROTON_LOG_DIR".to_string(), "/tmp/proton-logs".to_string());
         let _ = std::fs::create_dir_all("/tmp/proton-logs");
         let (_, mut child) = launcher::launch_exe(
@@ -185,7 +187,7 @@ async fn silverpalace_linux_e2e() {
             let text = std::fs::read_to_string(e.path()).unwrap_or_default();
             let interesting: Vec<&str> = text
                 .lines()
-                .filter(|l| l.contains("err:") || l.contains("Unhandled") || l.contains("exit") || l.contains("vulkan") || l.contains("dxvk") || l.contains("not found"))
+                .filter(|l| l.contains("err:") || l.contains("Unhandled") || l.contains("exit") || l.contains("vulkan") || l.contains("dxvk") || l.contains("not found") || l.contains("67"))
                 .collect();
             println!("STEP log {} ({} lines), last relevant:", e.file_name().to_string_lossy(), text.lines().count());
             for l in interesting.iter().rev().take(25).rev() {
