@@ -10,10 +10,24 @@
 #   WORK=/mnt/gross bash linux-selftest.sh    # anderer Ordner (braucht ~150-250 GB frei)
 #   TAG=v0.22.0-pre.58 bash linux-selftest.sh # bestimmte Version statt der neuesten
 set -u
-WORK="${WORK:-$HOME/GachaHub-selftest}"
+# Ziel-Festplatte: WORK=/pfad setzen, sonst Auswahl aus den eingehaengten Laufwerken
+if [ -z "${WORK:-}" ]; then
+  echo "Eingehaengte Laufwerke (frei in GB):"
+  mapfile -t MPS < <(df -BG --output=target,avail,fstype 2>/dev/null | tail -n +2 \
+    | awk '$3!~/tmpfs|squashfs|overlay|devtmpfs|efivarfs/ && $1!~/^\/(boot|sys|proc|dev|run|snap)/ {print $1" "$2}')
+  i=0; for m in "${MPS[@]}"; do i=$((i+1)); echo "  $i) $m"; done
+  read -rp "Nummer waehlen (Enter = $HOME): " pick
+  if [[ "$pick" =~ ^[0-9]+$ ]] && [ "$pick" -ge 1 ] && [ "$pick" -le "${#MPS[@]}" ]; then
+    WORK="$(echo "${MPS[$((pick-1))]}" | awk '{print $1}')/GachaHub-selftest"
+  else
+    WORK="$HOME/GachaHub-selftest"
+  fi
+fi
 GAMES=("$@")
 [ ${#GAMES[@]} -eq 0 ] && GAMES=(gfl2 wuwa genshin hsr pgr tof nte endfield reverse1999 snowbreak arknights zzz hi3)
-mkdir -p "$WORK" && cd "$WORK" || exit 1
+mkdir -p "$WORK" 2>/dev/null || sudo mkdir -p "$WORK" && sudo chown "$USER" "$WORK" 2>/dev/null
+cd "$WORK" || { echo "Kein Zugriff auf $WORK (Laufwerk eingehaengt und beschreibbar?)"; exit 1; }
+echo "Arbeitsordner: $WORK"
 say() { printf '\n== %s\n' "$*"; }
 
 say "1/4 Abhaengigkeiten"
