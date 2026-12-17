@@ -1698,5 +1698,9 @@
  "GachaHub downloads Tower of Fantasy (Global PC) straight from the official patch servers – file by file with MD5 checks, resumable. Steam works too.": {
   "es": "GachaHub descarga Tower of Fantasy (PC global) directamente de los servidores de parches oficiales, archivo por archivo con comprobación MD5, reanudable. Steam también funciona.",
   "fr": "GachaHub télécharge Tower of Fantasy (PC global) directement depuis les serveurs de patch officiels – fichier par fichier avec vérification MD5, reprenable. Steam fonctionne aussi."
+ },
+ "GachaHub downloads Reverse: 1999 (Global PC) straight from the publisher's update servers (7z archives with MD5 checks, resumable). Updates download only the changes. Steam works too.": {
+  "es": "GachaHub descarga Reverse: 1999 (PC global) directamente de los servidores de actualización del editor (archivos 7z con comprobación MD5, reanudable). Las actualizaciones solo descargan los cambios. Steam también funciona.",
+  "fr": "GachaHub télécharge Reverse: 1999 (PC global) directement depuis les serveurs de mise à jour de l'éditeur (archives 7z avec vérification MD5, reprenable). Les mises à jour ne téléchargent que les changements. Steam fonctionne aussi."
  }
 }

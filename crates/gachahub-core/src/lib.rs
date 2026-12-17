@@ -4,6 +4,7 @@
 //! the resumable download manager, Wine/Proton runner management, the mod
 //! manager, XXMI integration, post-install detection and persistent settings.
 
+pub mod bluepoch;
 pub mod compat;
 pub mod download_manager;
 pub mod events;

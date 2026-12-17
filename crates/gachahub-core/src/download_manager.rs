@@ -289,6 +289,13 @@ pub fn supports_direct_download(game_id: &str) -> bool {
         || matches!(game_id, "endfield" | "arknights")
         || crate::seasun::supports(game_id)
         || crate::pwpatcher::supports(game_id)
+        || crate::bluepoch::supports(game_id)
+}
+
+/// Can GachaHub check/repair every file of this game? (Games distributed as a
+/// single archive or as diff archives can only be reinstalled.)
+pub fn supports_verify(game_id: &str) -> bool {
+    !matches!(game_id, "endfield" | "reverse1999")
 }
 
 pub async fn resolve_plan(
@@ -345,6 +352,9 @@ pub async fn latest_version_for(game_id: &str, edition: Option<&str>) -> Result<
     }
     if crate::pwpatcher::supports(game_id) {
         return crate::pwpatcher::latest_version(&client, game_id).await;
+    }
+    if crate::bluepoch::supports(game_id) {
+        return crate::bluepoch::latest_version(&client).await;
     }
     if game_id == "arknights" {
         return crate::hypergryph::arknights_version(&client).await;
@@ -432,6 +442,34 @@ pub async fn start(
                 notes: Vec::new(),
             },
         })
+    } else if crate::bluepoch::supports(&game_id) {
+        if opts.kind == JobKind::Verify {
+            return Err(
+                "Reverse: 1999 is distributed as archives – file verification is not available; reinstall instead".into(),
+            );
+        }
+        let dir = crate::expand_user(&install_path);
+        let installed = (opts.kind == JobKind::Update)
+            .then(|| installed_version(&dir.to_string_lossy()))
+            .flatten();
+        match crate::bluepoch::fetch_plan(&client, installed.as_deref()).await? {
+            None => return Err("Reverse: 1999 is already up to date".into()),
+            Some(p) => {
+                let total_bytes = p.packages.iter().map(|x| x.size).sum();
+                Ok(Source::Direct {
+                    plan: ProviderDownloadPlan {
+                        game_id: game_id.clone(),
+                        provider: "bluepoch".into(),
+                        version: p.version,
+                        mode: if p.is_diff { "diff-7z" } else { "full-7z" }.into(),
+                        packages: p.packages,
+                        total_bytes,
+                        resource_list_url: None,
+                        notes: Vec::new(),
+                    },
+                })
+            }
+        }
     } else if crate::pwpatcher::supports(&game_id) {
         let build = crate::pwpatcher::fetch_build(&client, &game_id).await?;
         Ok(Source::Files {

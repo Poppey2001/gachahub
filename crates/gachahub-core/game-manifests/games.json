@@ -498,16 +498,16 @@
       "Linux (Steam/Proton)"
     ],
     "installModes": [
-      "Steam",
-      "Official launcher import"
+      "Direct download (publisher update servers)",
+      "Steam"
     ],
     "status": "not_installed",
     "modPolicy": "restricted",
     "accent": "#e6c27a",
     "accent2": "#b06a4a",
     "version": "Latest",
-    "notes": "Install via Steam with one click – GachaHub detects the installation automatically and launches it through Steam.",
-    "notesDe": "Mit einem Klick über Steam installieren – GachaHub erkennt die Installation automatisch und startet das Spiel über Steam.",
+    "notes": "GachaHub downloads Reverse: 1999 (Global PC) straight from the publisher's update servers (7z archives with MD5 checks, resumable). Updates download only the changes. Steam works too.",
+    "notesDe": "GachaHub lädt Reverse: 1999 (Global-PC) direkt von den Update-Servern des Publishers (7z-Archive mit MD5-Prüfung, fortsetzbar). Updates laden nur die Änderungen. Steam geht auch.",
     "assets": {
       "background": null,
       "video": null,
