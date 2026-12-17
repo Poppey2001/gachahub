@@ -4,16 +4,16 @@
 # und sammelt alle Berichte in EINER Datei zum Zurueckschicken.
 #
 # Benutzung:
-#   bash linux-selftest.sh                    # nur gfl2 (erster Test)
-#   bash linux-selftest.sh all                # alle Spiele nacheinander
+#   bash linux-selftest.sh                    # ALLE Spiele nacheinander
+#   bash linux-selftest.sh gfl2               # nur ein Spiel
 #   bash linux-selftest.sh genshin gfl2       # nur diese Spiele
 #   KEEP=1 bash linux-selftest.sh wuwa        # Spiel nach dem Test NICHT loeschen
 #   WORK=/mnt/gross bash linux-selftest.sh    # anderer Ordner (braucht ~150-250 GB frei)
 #   TAG=v0.22.0-pre.58 bash linux-selftest.sh # bestimmte Version statt der neuesten
 set -u
 GAMES=("$@")
-# Standard: nur EIN Spiel (gfl2) als erster Test. "all" = komplette Liste, nacheinander.
-[ ${#GAMES[@]} -eq 0 ] && GAMES=(gfl2)
+# Standard: ALLE Spiele nacheinander (jedes wird danach geloescht). Einzelne: IDs als Parameter.
+[ ${#GAMES[@]} -eq 0 ] && GAMES=(all)
 [ "${GAMES[0]}" = all ] && GAMES=(gfl2 wuwa genshin hsr pgr tof nte endfield reverse1999 snowbreak arknights zzz hi3)
 say() { printf '\n== %s\n' "$*"; }
 say "1/4 Abhaengigkeiten"
