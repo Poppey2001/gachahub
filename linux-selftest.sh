@@ -11,23 +11,30 @@
 #   WORK=/mnt/gross bash linux-selftest.sh    # anderer Ordner (braucht ~150-250 GB frei)
 #   TAG=v0.22.0-pre.58 bash linux-selftest.sh # bestimmte Version statt der neuesten
 set -u
-# Ziel-Festplatte: WORK=/pfad setzen, sonst Auswahl aus den eingehaengten Laufwerken
-if [ -z "${WORK:-}" ]; then
-  echo "Eingehaengte Laufwerke (frei in GB):"
-  mapfile -t MPS < <(df -BG --output=target,avail,fstype 2>/dev/null | tail -n +2 \
-    | awk '$3!~/tmpfs|squashfs|overlay|devtmpfs|efivarfs/ && $1!~/^\/(boot|sys|proc|dev|run|snap)/ {print $1" "$2}')
-  i=0; for m in "${MPS[@]}"; do i=$((i+1)); echo "  $i) $m"; done
-  read -rp "Nummer waehlen (Enter = $HOME): " pick
-  if [[ "$pick" =~ ^[0-9]+$ ]] && [ "$pick" -ge 1 ] && [ "$pick" -le "${#MPS[@]}" ]; then
-    WORK="$(echo "${MPS[$((pick-1))]}" | awk '{print $1}')/GachaHub-selftest"
+# Ziel-Festplatte: WORK=/pfad setzen, sonst Auswahl aus ALLEN Laufwerken (auch nicht eingehaengten)
+choose_drive() {
+  echo "Laufwerke und Partitionen:"
+  lsblk -o NAME,SIZE,FSTYPE,LABEL,MOUNTPOINT,TYPE 2>/dev/null | grep -v loop
+  echo
+  mapfile -t PARTS < <(lsblk -rno PATH,TYPE,FSTYPE,MOUNTPOINT 2>/dev/null | awk '$2=="part" && $3!="" && $3!~/swap|vfat|crypto/ {print $1" "$4}')
+  i=0; for l in "${PARTS[@]}"; do i=$((i+1)); echo "  $i) ${l%% *}  ${l#* }" | sed 's/  $/  (nicht eingehaengt)/'; done
+  echo "  p) Pfad selbst eintippen"
+  read -rp "Nummer oder p waehlen (Enter = $HOME): " pick
+  if [ "$pick" = p ]; then
+    read -rp "Ordner (z.B. /mnt/hdd): " WORK
+  elif [[ "$pick" =~ ^[0-9]+$ ]] && [ "$pick" -ge 1 ] && [ "$pick" -le "${#PARTS[@]}" ]; then
+    dev="${PARTS[$((pick-1))]%% *}"; mp="$(lsblk -no MOUNTPOINT "$dev" | head -1)"
+    if [ -z "$mp" ]; then
+      mp="/mnt/gachahub-$(basename "$dev")"; echo "Haenge $dev nach $mp ein ..."
+      sudo mkdir -p "$mp" && sudo mount "$dev" "$mp" || { echo "Einhaengen fehlgeschlagen (Dateisystem? Neue Platte erst formatieren: sudo mkfs.ext4 $dev)"; exit 1; }
+      sudo chown "$USER" "$mp" 2>/dev/null
+    fi
+    WORK="$mp/GachaHub-selftest"
   else
     WORK="$HOME/GachaHub-selftest"
   fi
-fi
-GAMES=("$@")
-# Standard: nur EIN Spiel (gfl2) als erster Test. "all" = komplette Liste, nacheinander.
-[ ${#GAMES[@]} -eq 0 ] && GAMES=(gfl2)
-[ "${GAMES[0]}" = all ] && GAMES=(gfl2 wuwa genshin hsr pgr tof nte endfield reverse1999 snowbreak arknights zzz hi3)
+}
+[ -z "${WORK:-}" ] && choose_drive
 mkdir -p "$WORK" 2>/dev/null || sudo mkdir -p "$WORK" && sudo chown "$USER" "$WORK" 2>/dev/null
 cd "$WORK" || { echo "Kein Zugriff auf $WORK (Laufwerk eingehaengt und beschreibbar?)"; exit 1; }
 echo "Arbeitsordner: $WORK"
