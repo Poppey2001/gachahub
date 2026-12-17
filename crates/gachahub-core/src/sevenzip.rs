@@ -6,8 +6,67 @@
 
 use std::path::{Path, PathBuf};
 
-/// Official 7-Zip for Linux x86-64 (stand-alone `7zz`, no dependencies).
-const LINUX_BUILD: &str = "https://www.7-zip.org/a/7z2409-linux-x64.tar.xz";
+/// Official download page – names the current Linux build (`a/7z2606-linux-x64.tar.xz`).
+const DOWNLOAD_PAGE: &str = "https://www.7-zip.org/download.html";
+/// Official 7-Zip releases on GitHub (fallback when the page cannot be read).
+const GITHUB_LATEST: &str = "https://api.github.com/repos/ip7z/7zip/releases/latest";
+
+/// `a/7zNNNN-linux-x64.tar.xz` links in the download page, newest (highest) first.
+pub fn linux_links(html: &str) -> Vec<String> {
+    let mut found: Vec<(u32, String)> = Vec::new();
+    let mut rest = html;
+    while let Some(i) = rest.find("-linux-x64.tar.xz") {
+        let before = &rest[..i];
+        let start = before.rfind("7z").unwrap_or(i);
+        let ver = &before[start + 2..];
+        if !ver.is_empty() && ver.len() <= 5 && ver.chars().all(|c| c.is_ascii_digit()) {
+            let name = format!("7z{ver}-linux-x64.tar.xz");
+            if !found.iter().any(|(_, n)| *n == name) {
+                found.push((ver.parse().unwrap_or(0), name));
+            }
+        }
+        rest = &rest[i + 17..];
+    }
+    found.sort_by(|a, b| b.0.cmp(&a.0));
+    found
+        .into_iter()
+        .map(|(_, n)| format!("https://www.7-zip.org/a/{n}"))
+        .collect()
+}
+
+/// Current Linux build URLs: from the download page, then from GitHub releases.
+async fn linux_build_urls(client: &reqwest::Client) -> Vec<String> {
+    let mut urls = Vec::new();
+    if let Ok(r) = client
+        .get(DOWNLOAD_PAGE)
+        .send()
+        .await
+        .and_then(|r| r.error_for_status())
+    {
+        if let Ok(html) = r.text().await {
+            urls.extend(linux_links(&html));
+        }
+    }
+    if let Ok(r) = client
+        .get(GITHUB_LATEST)
+        .header("Accept", "application/vnd.github+json")
+        .send()
+        .await
+        .and_then(|r| r.error_for_status())
+    {
+        if let Ok(v) = r.json::<serde_json::Value>().await {
+            for a in v["assets"].as_array().into_iter().flatten() {
+                let name = a["name"].as_str().unwrap_or("");
+                if name.ends_with("-linux-x64.tar.xz") {
+                    if let Some(u) = a["browser_download_url"].as_str() {
+                        urls.push(u.to_string());
+                    }
+                }
+            }
+        }
+    }
+    urls
+}
 
 fn managed() -> Option<PathBuf> {
     let home = std::env::var_os("HOME")?;
@@ -28,15 +87,26 @@ async fn download_linux() -> Result<String, String> {
         .user_agent(crate::USER_AGENT)
         .build()
         .map_err(|e| e.to_string())?;
-    let bytes = client
-        .get(LINUX_BUILD)
-        .send()
-        .await
-        .and_then(|r| r.error_for_status())
-        .map_err(|e| format!("7-Zip download: {e}"))?
-        .bytes()
-        .await
-        .map_err(|e| format!("7-Zip download: {e}"))?;
+    let mut last = String::from("no 7-Zip build found on 7-zip.org or GitHub");
+    let mut bytes = None;
+    for url in linux_build_urls(&client).await {
+        match client
+            .get(&url)
+            .send()
+            .await
+            .and_then(|r| r.error_for_status())
+        {
+            Ok(r) => match r.bytes().await {
+                Ok(b) => {
+                    bytes = Some(b);
+                    break;
+                }
+                Err(e) => last = format!("{url}: {e}"),
+            },
+            Err(e) => last = format!("{url}: {e}"),
+        }
+    }
+    let bytes = bytes.ok_or_else(|| format!("7-Zip download: {last}"))?;
     let mut archive = tar::Archive::new(xz2::read::XzDecoder::new(std::io::Cursor::new(
         bytes.to_vec(),
     )));
@@ -97,6 +167,22 @@ pub fn extract(archive: &Path, dest: &Path) -> Result<(), String> {
         ));
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn finds_current_linux_build() {
+        let html = r#"<a href="a/7z2606-x64.exe">x</a> <A href="a/7z2606-linux-x64.tar.xz">Download</A>
+            <a href="a/7z2409-linux-x64.tar.xz">old</a> <a href="a/7z2606-linux-arm64.tar.xz">arm</a>"#;
+        assert_eq!(
+            super::linux_links(html),
+            vec![
+                "https://www.7-zip.org/a/7z2606-linux-x64.tar.xz".to_string(),
+                "https://www.7-zip.org/a/7z2409-linux-x64.tar.xz".to_string()
+            ]
+        );
+    }
 }
 
 /// Real-server check: the official Linux build downloads and runs.

@@ -3,7 +3,7 @@ resolver = "2"
 members = ["crates/gachahub-core", "crates/gachahub-app"]
 
 [workspace.package]
-version = "0.22.0"
+version = "0.21.2"
 edition = "2021"
 license = "MIT"
 authors = ["GachaHub contributors"]

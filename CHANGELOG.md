@@ -1,3 +1,12 @@
+# GachaHub v0.21.2 — Silver Palace auf dem Steam Deck
+
+## Behoben
+- **Silver Palace / Steam Deck: „404 Client Error“.** Ursache war nicht Silver Palace, sondern der Download
+  von 7-Zip (zum Entpacken des Launchers): GachaHub hatte eine feste 7-Zip-Version hinterlegt, die 7-zip.org
+  entfernt hat. Die aktuelle Version wird jetzt von der offiziellen Download-Seite ermittelt (Ausweichweg:
+  offizielle 7-Zip-Releases auf GitHub). Klappt das Entpacken trotzdem nicht, startet GachaHub den
+  offiziellen Installer unter Proton, statt abzubrechen.
+
 # GachaHub v0.21.1 — Silver Palace: Spielen öffnet den Launcher
 
 ## Behoben

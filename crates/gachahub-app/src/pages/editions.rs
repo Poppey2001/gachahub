@@ -155,27 +155,26 @@ impl GachaHubApp {
                 // into the prefix instead of running the installer under Wine
                 if cfg!(target_os = "linux") && !game.launch_via.is_empty() {
                     let prefix = gachahub_core::expand_user(&r.prefix_path);
-                    let launcher = match gachahub_core::official::unpack_launcher(
+                    // unpacking needs 7-Zip; if that fails, run the installer itself below
+                    if let Ok(launcher) = gachahub_core::official::unpack_launcher(
                         std::path::Path::new(&exe),
                         &game.launch_via,
                         &prefix,
                     ) {
-                        Ok(l) => l,
-                        Err(e) => return Msg::Notice(Err(e)),
-                    };
-                    return match GachaHubApp::spawn_for_game(
-                        &gid,
-                        &r,
-                        &launcher.to_string_lossy(),
-                        game.launch_via_args.clone(),
-                    ) {
-                        Ok(_) => Msg::Notice(Ok(tr(
-                            "Offizieller Launcher installiert und gestartet – lade das Spiel dort herunter. GachaHub erkennt es danach automatisch.",
-                            "Official launcher installed and started – download the game there. GachaHub detects it automatically afterwards.",
-                        )
-                        .into())),
-                        Err(e) => Msg::Notice(Err(e)),
-                    };
+                        return match GachaHubApp::spawn_for_game(
+                            &gid,
+                            &r,
+                            &launcher.to_string_lossy(),
+                            game.launch_via_args.clone(),
+                        ) {
+                            Ok(_) => Msg::Notice(Ok(tr(
+                                "Offizieller Launcher installiert und gestartet – lade das Spiel dort herunter. GachaHub erkennt es danach automatisch.",
+                                "Official launcher installed and started – download the game there. GachaHub detects it automatically afterwards.",
+                            )
+                            .into())),
+                            Err(e) => Msg::Notice(Err(e)),
+                        };
+                    }
                 }
             }
             match GachaHubApp::spawn_for_game(&gid, &r, &exe, Vec::new()) {
