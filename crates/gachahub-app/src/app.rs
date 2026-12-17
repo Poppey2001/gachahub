@@ -1643,6 +1643,19 @@ impl GachaHubApp {
             }
             return;
         }
+        // first start on Linux: umu fetches Proton now – tell the user why it takes a while
+        if gachahub_core::umu::needed_for(r.runtime.as_str(), &r.executable_path)
+            && r.runner_path.trim().is_empty()
+            && !gachahub_core::umu::proton_ready()
+        {
+            self.toast(
+                ToastKind::Info,
+                tr(
+                    "Erster Start: Proton wird einmalig heruntergeladen – das dauert einige Minuten, danach startet das Spiel von selbst.",
+                    "First start: Proton is downloaded once – this takes a few minutes, then the game starts by itself.",
+                ),
+            );
+        }
         self.busy.insert(format!("launch:{game_id}"));
         self.backend.blocking(move || {
             let res = Self::spawn_game_process(&game, &r, &g);

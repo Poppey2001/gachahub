@@ -120,6 +120,29 @@ pub fn ensure_blocking() -> Result<PathBuf, String> {
     }
 }
 
+/// Is a Proton build for umu-run already on disk? (UMU-Proton is fetched by
+/// umu itself on the first run, which takes a few minutes.)
+pub fn proton_ready() -> bool {
+    let Some(home) = std::env::var_os("HOME").map(PathBuf::from) else {
+        return true;
+    };
+    [
+        home.join(".local/share/Steam/compatibilitytools.d"),
+        home.join(".steam/root/compatibilitytools.d"),
+        home.join(".local/share/umu/compatibilitytools"),
+        home.join(".local/share/umu"),
+    ]
+    .iter()
+    .any(|dir| {
+        std::fs::read_dir(dir).is_ok_and(|entries| {
+            entries.flatten().any(|e| {
+                let n = e.file_name().to_string_lossy().to_ascii_lowercase();
+                n.contains("proton") && e.path().is_dir()
+            })
+        })
+    })
+}
+
 /// Does launching with this runtime go through umu-run (Linux, Proton)?
 pub fn needed_for(runtime: &str, executable: &str) -> bool {
     cfg!(target_os = "linux")

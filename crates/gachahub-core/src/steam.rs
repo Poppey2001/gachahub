@@ -237,11 +237,10 @@ pub fn find_app<'a>(apps: &'a [SteamApp], names: &[&str]) -> Option<&'a SteamApp
         .map(|n| normalize(n))
         .filter(|n| !n.is_empty())
         .collect();
+    // Exact names only: "Arknights" must not match "Arknights: Endfield".
     apps.iter().find(|a| {
         let name = normalize(&a.name);
-        wanted
-            .iter()
-            .any(|w| name == *w || name.starts_with(w.as_str()))
+        wanted.iter().any(|w| name == *w)
     })
 }
 
@@ -267,14 +266,10 @@ pub fn parse_store_search(doc: &serde_json::Value, names: &[String]) -> Option<(
         .filter(|n| !n.is_empty())
         .collect();
     let name_of = |i: &serde_json::Value| norm_name(i["name"].as_str().unwrap_or(""));
+    // exact names only: "Arknights" must not pick "Arknights: Endfield"
     let pick = items
         .iter()
-        .find(|i| want.iter().any(|w| name_of(i) == *w))
-        .or_else(|| {
-            items
-                .iter()
-                .find(|i| want.iter().any(|w| name_of(i).starts_with(w.as_str())))
-        })?;
+        .find(|i| want.iter().any(|w| name_of(i) == *w))?;
     Some((
         pick["id"].as_u64()?.to_string(),
         pick["name"].as_str()?.to_string(),
@@ -336,6 +331,14 @@ mod store_tests {
             Some(("3557620".into(), "Blue Archive".into()))
         );
         assert_eq!(super::parse_store_search(&doc, &["Nope".to_string()]), None);
+        // a spin-off with the same prefix is not the game
+        let doc: serde_json::Value =
+            serde_json::from_str(r#"{"items":[{"id":4732690,"name":"Arknights: Endfield"}]}"#)
+                .unwrap();
+        assert_eq!(
+            super::parse_store_search(&doc, &["Arknights".to_string()]),
+            None
+        );
         assert_eq!(super::install_url("42"), "steam://install/42");
     }
 }
@@ -402,6 +405,8 @@ mod tests {
         assert!(gfl.install_dir.ends_with("GF2Exilium"));
         assert_eq!(find_app(&apps, &["WUTHERING WAVES"]).unwrap().app_id, "222");
         assert!(find_app(&apps, &["Blue Archive"]).is_none());
+        // exact names only: a longer title is not matched by its prefix
+        assert!(find_app(&apps, &["Girls"]).is_none());
         assert_eq!(launch_url("111"), "steam://rungameid/111");
         let _ = std::fs::remove_dir_all(&root);
     }

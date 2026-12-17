@@ -1710,5 +1710,9 @@
  "Steam opened – confirm the installation there. GachaHub detects the game automatically afterwards.": {
   "es": "Steam se ha abierto: confirma allí la instalación. GachaHub detectará el juego automáticamente después.",
   "fr": "Steam a été ouvert – confirmez-y l'installation. GachaHub détectera ensuite le jeu automatiquement."
+ },
+ "First start: Proton is downloaded once – this takes a few minutes, then the game starts by itself.": {
+  "es": "Primer inicio: Proton se descarga una sola vez; tarda unos minutos y después el juego se inicia solo.",
+  "fr": "Premier lancement : Proton est téléchargé une seule fois – cela prend quelques minutes, puis le jeu démarre tout seul."
  }
 }
