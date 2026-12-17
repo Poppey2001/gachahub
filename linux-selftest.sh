@@ -4,7 +4,8 @@
 # und sammelt alle Berichte in EINER Datei zum Zurueckschicken.
 #
 # Benutzung:
-#   bash linux-selftest.sh                    # Standardliste
+#   bash linux-selftest.sh                    # nur gfl2 (erster Test)
+#   bash linux-selftest.sh all                # alle Spiele nacheinander
 #   bash linux-selftest.sh genshin gfl2       # nur diese Spiele
 #   KEEP=1 bash linux-selftest.sh wuwa        # Spiel nach dem Test NICHT loeschen
 #   WORK=/mnt/gross bash linux-selftest.sh    # anderer Ordner (braucht ~150-250 GB frei)
@@ -24,7 +25,9 @@ if [ -z "${WORK:-}" ]; then
   fi
 fi
 GAMES=("$@")
-[ ${#GAMES[@]} -eq 0 ] && GAMES=(gfl2 wuwa genshin hsr pgr tof nte endfield reverse1999 snowbreak arknights zzz hi3)
+# Standard: nur EIN Spiel (gfl2) als erster Test. "all" = komplette Liste, nacheinander.
+[ ${#GAMES[@]} -eq 0 ] && GAMES=(gfl2)
+[ "${GAMES[0]}" = all ] && GAMES=(gfl2 wuwa genshin hsr pgr tof nte endfield reverse1999 snowbreak arknights zzz hi3)
 mkdir -p "$WORK" 2>/dev/null || sudo mkdir -p "$WORK" && sudo chown "$USER" "$WORK" 2>/dev/null
 cd "$WORK" || { echo "Kein Zugriff auf $WORK (Laufwerk eingehaengt und beschreibbar?)"; exit 1; }
 echo "Arbeitsordner: $WORK"
