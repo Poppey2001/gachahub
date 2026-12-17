@@ -855,6 +855,22 @@ async fn run_sophon(
             }
         }
     }
+    if let Some(max) = opts.max_bytes {
+        // Tests only: executables + the smallest files up to `max` bytes.
+        let (mut keep, mut rest): (Vec<_>, Vec<_>) = work.into_iter().partition(|(_, a)| {
+            a.is_directory() || a.name.to_ascii_lowercase().ends_with(".exe")
+        });
+        rest.sort_by_key(|(_, a)| a.size);
+        let mut sum: u64 = keep.iter().map(|(_, a)| a.size).sum();
+        for item in rest {
+            if sum + item.1.size > max {
+                break;
+            }
+            sum += item.1.size;
+            keep.push(item);
+        }
+        work = keep;
+    }
     let total: u64 = work.iter().map(|(_, a)| a.size).sum();
     tracker.total.store(total, Ordering::Relaxed);
 
