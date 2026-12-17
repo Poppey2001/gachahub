@@ -63,6 +63,8 @@ pub enum Msg {
     MoveProgress(String, u64, u64),
     /// (game, old folder, new folder or error)
     Moved(String, PathBuf, Result<PathBuf, String>),
+    /// Steam store lookup for "install via Steam": (game id, app id if found).
+    SteamStoreId(String, Result<Option<(String, String)>, String>),
     SteamApps(Vec<gachahub_core::steam::SteamApp>),
     Runners(Vec<RunnerInfo>),
     RunnerVersions(String, Result<Vec<RunnerVersion>, String>),

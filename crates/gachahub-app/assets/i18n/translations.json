@@ -1702,5 +1702,13 @@
  "GachaHub downloads Reverse: 1999 (Global PC) straight from the publisher's update servers (7z archives with MD5 checks, resumable). Updates download only the changes. Steam works too.": {
   "es": "GachaHub descarga Reverse: 1999 (PC global) directamente de los servidores de actualización del editor (archivos 7z con comprobación MD5, reanudable). Las actualizaciones solo descargan los cambios. Steam también funciona.",
   "fr": "GachaHub télécharge Reverse: 1999 (PC global) directement depuis les serveurs de mise à jour de l'éditeur (archives 7z avec vérification MD5, reprenable). Les mises à jour ne téléchargent que les changements. Steam fonctionne aussi."
+ },
+ "Looking the game up in the Steam store…": {
+  "es": "Buscando el juego en la tienda de Steam…",
+  "fr": "Recherche du jeu dans la boutique Steam…"
+ },
+ "Steam opened – confirm the installation there. GachaHub detects the game automatically afterwards.": {
+  "es": "Steam se ha abierto: confirma allí la instalación. GachaHub detectará el juego automáticamente después.",
+  "fr": "Steam a été ouvert – confirmez-y l'installation. GachaHub détectera ensuite le jeu automatiquement."
  }
 }

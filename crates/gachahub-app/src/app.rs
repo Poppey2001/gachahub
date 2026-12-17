@@ -725,36 +725,61 @@ impl GachaHubApp {
 
     /// Open the game in the Steam client to install it there.
     pub fn install_via_steam(&mut self, game: &Game, now: f64) {
-        let name = game
-            .steam_names
-            .first()
-            .cloned()
-            .unwrap_or_else(|| game.name.clone());
-        let term: String = name
-            .chars()
-            .map(|c| {
-                if c.is_ascii_alphanumeric() {
-                    c.to_string()
-                } else if c == ' ' {
-                    "+".into()
-                } else {
-                    format!("%{:02X}", c as u32 & 0xff)
-                }
-            })
-            .collect();
-        let url = format!("steam://openurl/https://store.steampowered.com/search/?term={term}");
-        match open::that_detached(&url) {
-            Ok(()) => {
-                self.toast(
-                    ToastKind::Info,
-                    tr(
-                        "Steam wurde geöffnet – nach der Installation erkennt GachaHub das Spiel automatisch.",
-                        "Steam opened – GachaHub detects the game automatically once it is installed.",
-                    ),
-                );
-                // keep looking for the new installation for 2 hours
-                self.steam_watch_until = now + 2.0 * 3600.0;
+        // find the store app id first; `steam://install/<id>` opens Steam's install dialog
+        let mut names = game.steam_names.clone();
+        if names.is_empty() {
+            names.push(game.name.clone());
+        }
+        let gid = game.id.clone();
+        self.steam_watch_until = now + 2.0 * 3600.0;
+        self.toast(
+            ToastKind::Info,
+            tr(
+                "Suche das Spiel im Steam-Store…",
+                "Looking the game up in the Steam store…",
+            ),
+        );
+        self.backend.spawn(async move {
+            Msg::SteamStoreId(gid, gachahub_core::steam::store_app_id(&names).await)
+        });
+    }
+
+    /// The store lookup is back: open Steam's install dialog, or the store search as a fallback.
+    fn on_steam_store_id(&mut self, game_id: &str, res: Result<Option<(String, String)>, String>) {
+        let Some(game) = self.game(game_id).cloned() else {
+            return;
+        };
+        let url = match res {
+            Ok(Some((id, _))) => gachahub_core::steam::install_url(&id),
+            _ => {
+                let name = game
+                    .steam_names
+                    .first()
+                    .cloned()
+                    .unwrap_or_else(|| game.name.clone());
+                let term: String = name
+                    .chars()
+                    .map(|c| {
+                        if c.is_ascii_alphanumeric() {
+                            c.to_string()
+                        } else if c == ' ' {
+                            "+".into()
+                        } else {
+                            format!("%{:02X}", c as u32 & 0xff)
+                        }
+                    })
+                    .collect();
+                format!("steam://openurl/https://store.steampowered.com/search/?term={term}")
             }
+        };
+        match open::that_detached(&url) {
+            Ok(()) => self.toast(
+                ToastKind::Info,
+                tr(
+                    "Steam wurde geöffnet – bestätige dort die Installation. GachaHub erkennt das Spiel danach automatisch.",
+                    "Steam opened – confirm the installation there. GachaHub detects the game automatically afterwards.",
+                ),
+            ),
             Err(e) => self.toast(
                 ToastKind::Error,
                 format!(
@@ -1133,6 +1158,7 @@ impl GachaHubApp {
                     }
                 }
                 Msg::Moved(game_id, old, res) => self.on_moved(&game_id, old, res),
+                Msg::SteamStoreId(game_id, res) => self.on_steam_store_id(&game_id, res),
                 Msg::SteamApps(apps) => {
                     self.steam_apps = apps;
                     self.link_steam_games();

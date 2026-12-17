@@ -245,6 +245,67 @@ pub fn find_app<'a>(apps: &'a [SteamApp], names: &[&str]) -> Option<&'a SteamApp
     })
 }
 
+/// `steam://install/<id>`: Steam shows its install dialog for that app.
+pub fn install_url(app_id: &str) -> String {
+    format!("steam://install/{app_id}")
+}
+
+fn norm_name(s: &str) -> String {
+    s.chars()
+        .filter(|c| c.is_alphanumeric())
+        .flat_map(char::to_lowercase)
+        .collect()
+}
+
+/// App id from a Steam store search answer (`items[].{id,name}`): the item whose
+/// name equals one of `names` (ignoring case/punctuation), else one that starts with it.
+pub fn parse_store_search(doc: &serde_json::Value, names: &[String]) -> Option<(String, String)> {
+    let items = doc.get("items")?.as_array()?;
+    let want: Vec<String> = names
+        .iter()
+        .map(|n| norm_name(n))
+        .filter(|n| !n.is_empty())
+        .collect();
+    let name_of = |i: &serde_json::Value| norm_name(i["name"].as_str().unwrap_or(""));
+    let pick = items
+        .iter()
+        .find(|i| want.iter().any(|w| name_of(i) == *w))
+        .or_else(|| {
+            items
+                .iter()
+                .find(|i| want.iter().any(|w| name_of(i).starts_with(w.as_str())))
+        })?;
+    Some((
+        pick["id"].as_u64()?.to_string(),
+        pick["name"].as_str()?.to_string(),
+    ))
+}
+
+/// Look the game up in Steam's public store search. Returns `(app id, store name)`.
+pub async fn store_app_id(names: &[String]) -> Result<Option<(String, String)>, String> {
+    let client = reqwest::Client::builder()
+        .user_agent(crate::USER_AGENT)
+        .timeout(std::time::Duration::from_secs(15))
+        .build()
+        .map_err(|e| e.to_string())?;
+    for name in names {
+        let doc: serde_json::Value = client
+            .get("https://store.steampowered.com/api/storesearch/")
+            .query(&[("term", name.as_str()), ("l", "english"), ("cc", "us")])
+            .send()
+            .await
+            .and_then(|r| r.error_for_status())
+            .map_err(|e| format!("Steam store: {e}"))?
+            .json()
+            .await
+            .map_err(|e| format!("Steam store: {e}"))?;
+        if let Some(found) = parse_store_search(&doc, names) {
+            return Ok(Some(found));
+        }
+    }
+    Ok(None)
+}
+
 /// `steam://rungameid/<id>` URL for launching through the Steam client.
 pub fn launch_url(app_id: &str) -> String {
     format!("steam://rungameid/{app_id}")
@@ -259,6 +320,41 @@ pub fn by_name(apps: &[SteamApp]) -> HashMap<String, SteamApp> {
 
 pub fn is_installed(path: &Path) -> bool {
     path.is_dir()
+}
+
+#[cfg(test)]
+mod store_tests {
+    #[test]
+    fn picks_the_matching_store_item() {
+        let doc: serde_json::Value = serde_json::from_str(
+            r#"{"items":[{"id":1,"name":"Blue Archive Soundtrack"},{"id":3557620,"name":"Blue Archive"},{"id":2,"name":"Other"}]}"#,
+        )
+        .unwrap();
+        let names = vec!["Blue Archive".to_string()];
+        assert_eq!(
+            super::parse_store_search(&doc, &names),
+            Some(("3557620".into(), "Blue Archive".into()))
+        );
+        assert_eq!(super::parse_store_search(&doc, &["Nope".to_string()]), None);
+        assert_eq!(super::install_url("42"), "steam://install/42");
+    }
+}
+
+/// Real-server check: the store search finds the Steam games.
+#[cfg(test)]
+mod live {
+    #[tokio::test]
+    #[ignore]
+    async fn live_steam_store_ids() {
+        let games = crate::games::GameRegistry::builtin().games;
+        for g in games.iter().filter(|g| !g.steam_names.is_empty()) {
+            match super::store_app_id(&g.steam_names).await {
+                Ok(Some((id, name))) => println!("LIVE steam {}: {id} ({name})", g.id),
+                Ok(None) => println!("LIVE steam {}: not found in the store", g.id),
+                Err(e) => println!("LIVE steam {}: ERROR {e}", g.id),
+            }
+        }
+    }
 }
 
 #[cfg(test)]
