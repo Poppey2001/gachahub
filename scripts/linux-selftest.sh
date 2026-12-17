@@ -11,6 +11,10 @@
 #   WORK=/mnt/gross bash linux-selftest.sh    # anderer Ordner (braucht ~150-250 GB frei)
 #   TAG=v0.22.0-pre.58 bash linux-selftest.sh # bestimmte Version statt der neuesten
 set -u
+GAMES=("$@")
+# Standard: nur EIN Spiel (gfl2) als erster Test. "all" = komplette Liste, nacheinander.
+[ ${#GAMES[@]} -eq 0 ] && GAMES=(gfl2)
+[ "${GAMES[0]}" = all ] && GAMES=(gfl2 wuwa genshin hsr pgr tof nte endfield reverse1999 snowbreak arknights zzz hi3)
 say() { printf '\n== %s\n' "$*"; }
 say "1/4 Abhaengigkeiten"
 if command -v apt-get >/dev/null; then
