@@ -1,0 +1,25 @@
+name: Linux game test
+
+# Downloads a game with GachaHub's download manager on a Linux machine, finds its
+# executable and starts it through umu/Proton (like on a Steam Deck).
+on:
+  workflow_dispatch:
+    inputs:
+      game:
+        description: "Game id (arknights, snowbreak, pgr, …)"
+        default: "arknights"
+
+jobs:
+  e2e:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y libudev-dev xvfb imagemagick x11-utils mesa-vulkan-drivers libgl1-mesa-dri
+      - uses: Swatinem/rust-cache@v2
+      - name: Download, install and start the game
+        env:
+          GAME: ${{ github.event.inputs.game || 'arknights' }}
+        run: xvfb-run -a -s "-screen 0 1280x800x24" cargo test -p gachahub-core --test game_linux_e2e -- --ignored --nocapture
