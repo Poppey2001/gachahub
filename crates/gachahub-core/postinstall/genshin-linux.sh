@@ -28,35 +28,11 @@ infer_prefix_from_exe() {
   done
 }
 
-find_runner() {
-  local roots=(
-    "$HOME/.local/share/gachahub/runners"
-    "$HOME/.steam/root/compatibilitytools.d"
-    "$HOME/.local/share/Steam/compatibilitytools.d"
-    "$HOME/.var/app/com.valvesoftware.Steam/data/Steam/compatibilitytools.d"
-    "$HOME/.steam/steam/steamapps/common"
-    "$HOME/.local/share/Steam/steamapps/common"
-  )
-  local patterns=('DWProton*' 'proton-cachyos*' 'Proton-CachyOS*' 'GE-Proton*' 'Proton Hotfix' 'Proton Experimental')
-  local root pattern candidate
-  for pattern in "${patterns[@]}"; do
-    for root in "${roots[@]}"; do
-      [[ -d "$root" ]] || continue
-      candidate=$(find "$root" -maxdepth 1 -mindepth 1 -type d -name "$pattern" -printf '%f\n' 2>/dev/null | sort -V | tail -n1 || true)
-      if [[ -n "$candidate" ]]; then
-        printf '%s|%s' "$candidate" "$root/$candidate"
-        return 0
-      fi
-    done
-  done
-  printf 'Auto (kompatibler Proton-Runner)|'
-}
-
-RUNNER_INFO="$(find_runner)"
-RUNNER="${RUNNER_INFO%%|*}"
-RUNNER_PATH="${RUNNER_INFO#*|}"
-RUNTIME="proton"
-if [[ "$RUNNER" == GE-Proton* ]]; then RUNTIME="ge-proton"; fi
+# Runtime and runner stay on "auto": umu-launcher fetches and manages a matching Proton by itself.
+# (Pinning whatever Proton folder happens to exist breaks the game when that folder goes away.)
+RUNTIME="auto"
+RUNNER=""
+RUNNER_PATH=""
 GAME_EXE="$(find_genshin_exe "$INSTALL_PATH")"
 INFERRED_PREFIX="$(infer_prefix_from_exe "$GAME_EXE")"
 if [[ -n "$INFERRED_PREFIX" ]]; then PREFIX_PATH="$INFERRED_PREFIX"; fi

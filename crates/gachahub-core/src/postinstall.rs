@@ -222,3 +222,46 @@ pub fn defaults(
         warnings,
     })
 }
+
+#[cfg(all(test, target_os = "linux"))]
+mod tests {
+    use crate::settings::{Config, GameSettings, RuntimeKind};
+
+    /// Zero configuration on Linux: a fresh config resolves to umu with an automatic Proton,
+    /// and the Genshin post-install does not pin a Proton folder it happens to find.
+    #[test]
+    fn linux_defaults_need_no_configuration() {
+        // fresh config: auto runtime, no runner path, umu is what launches an .exe
+        let cfg = Config::default();
+        for id in ["genshin", "hsr", "zzz", "wuwa", "arknights", "pgr", "nte"] {
+            let r = cfg.resolved(id);
+            assert_eq!(r.runtime, RuntimeKind::Auto, "{id}");
+            assert!(r.runner_path.trim().is_empty(), "{id}");
+            assert!(crate::umu::needed_for(r.runtime.as_str(), "Game.exe"), "{id}");
+        }
+        // a machine with several Proton builds installed
+        let home = std::env::temp_dir().join(format!("gachahub-pi-{}", std::process::id()));
+        for d in [
+            ".local/share/Steam/compatibilitytools.d/GE-Proton9-27",
+            ".steam/steam/steamapps/common/Proton Experimental",
+            ".local/share/gachahub/runners/DWProton-9",
+        ] {
+            std::fs::create_dir_all(home.join(d)).unwrap();
+        }
+        let old_home = std::env::var_os("HOME");
+        std::env::set_var("HOME", &home);
+        let game = home.join("Games/genshin");
+        std::fs::create_dir_all(&game).unwrap();
+        let result = super::defaults("genshin", &game.to_string_lossy(), &home.join("pfx").to_string_lossy());
+        if let Some(h) = old_home {
+            std::env::set_var("HOME", h);
+        }
+        let result = result.expect("post-install runs");
+        let mut gs = GameSettings::default();
+        gs.apply_detected(&result.settings);
+        assert_eq!(gs.runtime, Some(RuntimeKind::Auto));
+        assert!(gs.runner_path.as_deref().unwrap_or("").is_empty(), "{:?}", gs.runner_path);
+        assert!(gs.runner_version.as_deref().unwrap_or("").is_empty(), "{:?}", gs.runner_version);
+        let _ = std::fs::remove_dir_all(&home);
+    }
+}
