@@ -146,6 +146,8 @@ pub fn selftest(game_id: &str, folder: Option<&str>) -> Result<String, String> {
             log_dir.to_string_lossy().into_owned(),
         );
         let prefix = dir.join("prefix");
+        // keep umu/Proton's own messages for the report
+        unsafe { std::env::set_var("GACHAHUB_LAUNCH_LOG", dir.join("umu-output.txt")) };
         let (res, mut child) = launcher::launch_exe(
             game_id,
             &exe.to_string_lossy(),
@@ -178,6 +180,17 @@ pub fn selftest(game_id: &str, folder: Option<&str>) -> Result<String, String> {
             .args(["-f", &name])
             .status();
         say(format!("Proton-Logs: {}", log_dir.display()));
+        if let Ok(t) = std::fs::read_to_string(dir.join("umu-output.txt")) {
+            let tail: Vec<&str> = t.lines().rev().take(40).collect();
+            say("--- umu-Ausgabe (letzte Zeilen) ---".into());
+            for l in tail.into_iter().rev() {
+                say(l.chars().take(220).collect());
+            }
+        }
+        say(format!(
+            "Benutzer: {}",
+            std::env::var("USER").unwrap_or_default()
+        ));
         Ok(())
     });
     if let Err(e) = &outcome {

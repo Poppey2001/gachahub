@@ -288,7 +288,15 @@ pub fn launch_exe(
     if let Some(parent) = Path::new(&exe).parent() {
         cmd.current_dir(parent);
     }
-    cmd.stdout(Stdio::null()).stderr(Stdio::null());
+    // Diagnostics: GACHAHUB_LAUNCH_LOG=<file> keeps the launcher output (umu/Proton messages).
+    match std::env::var_os("GACHAHUB_LAUNCH_LOG").and_then(|f| {
+        std::fs::File::create(f)
+            .ok()
+            .and_then(|o| o.try_clone().ok().map(|e| (o, e)))
+    }) {
+        Some((out, err)) => cmd.stdout(Stdio::from(out)).stderr(Stdio::from(err)),
+        None => cmd.stdout(Stdio::null()).stderr(Stdio::null()),
+    };
 
     let preview = format!("{} {}", program, args.join(" "));
     let child = cmd.spawn().map_err(|e| {
