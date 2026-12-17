@@ -11,6 +11,40 @@
 #   WORK=/mnt/gross bash linux-selftest.sh    # anderer Ordner (braucht ~150-250 GB frei)
 #   TAG=v0.22.0-pre.58 bash linux-selftest.sh # bestimmte Version statt der neuesten
 set -u
+say() { printf '\n== %s\n' "$*"; }
+say "1/4 Abhaengigkeiten"
+if command -v apt-get >/dev/null; then
+  sudo apt-get update -qq && sudo apt-get install -y util-linux e2fsprogs parted python3 curl tar gzip libudev1 xvfb x11-utils \
+    mesa-vulkan-drivers libgl1-mesa-dri ffmpeg gstreamer1.0-libav gstreamer1.0-plugins-good gstreamer1.0-plugins-bad \
+    libgtk-3-0 libxkbcommon-x11-0 || echo "(apt teilweise fehlgeschlagen, ich versuche trotzdem weiter)"
+elif command -v pacman >/dev/null; then
+  sudo pacman -S --needed --noconfirm util-linux e2fsprogs parted python curl tar xorg-server-xvfb xorg-xwininfo vulkan-icd-loader \
+    mesa ffmpeg gst-libav gst-plugins-good gst-plugins-bad gtk3 libxkbcommon-x11 || true
+else
+  echo "Unbekannte Distribution: bitte python3, curl, Vulkan-Treiber und gstreamer-libav selbst installieren."
+fi
+
+# Neue/leere Platte einrichten: partitionieren, formatieren, einhaengen (loescht ALLES darauf!)
+setup_new_disk() {
+  echo "Ganze Laufwerke:"; lsblk -dno PATH,SIZE,MODEL,TYPE | awk '$NF=="disk"'
+  read -rp "Welches Laufwerk einrichten? (z.B. /dev/sdb): " disk
+  [ -b "$disk" ] || { echo "$disk ist kein Laufwerk"; exit 1; }
+  rootdisk=$(lsblk -no PKNAME "$(findmnt -no SOURCE /)" 2>/dev/null | head -1)
+  if [ -n "$rootdisk" ] && [ "/dev/$rootdisk" = "$disk" ]; then echo "Das ist die System-Platte, Abbruch."; exit 1; fi
+  if lsblk -rno MOUNTPOINT "$disk" | grep -q .; then echo "$disk hat eingehaengte Partitionen, Abbruch (erst aushaengen)."; exit 1; fi
+  echo; lsblk "$disk"
+  echo "ACHTUNG: ALLE Daten auf $disk werden GELOESCHT."
+  read -rp "Zur Bestaetigung genau '$disk' eintippen: " ok
+  [ "$ok" = "$disk" ] || { echo "Abgebrochen."; exit 1; }
+  sudo parted -s "$disk" mklabel gpt mkpart gachahub ext4 1MiB 100% || exit 1
+  sudo partprobe "$disk" 2>/dev/null; sleep 2
+  part=$(lsblk -rno PATH,TYPE "$disk" | awk '$2=="part"{print $1; exit}')
+  [ -b "$part" ] || { echo "Partition nicht gefunden"; exit 1; }
+  sudo mkfs.ext4 -F -L gachahub "$part" || exit 1
+  mp="/mnt/gachahub"; sudo mkdir -p "$mp" && sudo mount "$part" "$mp" && sudo chown "$USER" "$mp" || exit 1
+  echo "Eingerichtet: $part -> $mp (nur bis zum Neustart eingehaengt)"
+  WORK="$mp/GachaHub-selftest"
+}
 # Ziel-Festplatte: WORK=/pfad setzen, sonst Auswahl aus ALLEN Laufwerken (auch nicht eingehaengten)
 choose_drive() {
   echo "Laufwerke und Partitionen:"
@@ -19,8 +53,11 @@ choose_drive() {
   mapfile -t PARTS < <(lsblk -rno PATH,TYPE,FSTYPE,MOUNTPOINT 2>/dev/null | awk '$2=="part" && $3!="" && $3!~/swap|vfat|crypto/ {print $1" "$4}')
   i=0; for l in "${PARTS[@]}"; do i=$((i+1)); echo "  $i) ${l%% *}  ${l#* }" | sed 's/  $/  (nicht eingehaengt)/'; done
   echo "  p) Pfad selbst eintippen"
-  read -rp "Nummer oder p waehlen (Enter = $HOME): " pick
-  if [ "$pick" = p ]; then
+  echo "  n) NEUE/leere Platte einrichten (formatiert sie!)"
+  read -rp "Nummer, p oder n waehlen (Enter = $HOME): " pick
+  if [ "$pick" = n ]; then
+    setup_new_disk
+  elif [ "$pick" = p ]; then
     read -rp "Ordner (z.B. /mnt/hdd): " WORK
   elif [[ "$pick" =~ ^[0-9]+$ ]] && [ "$pick" -ge 1 ] && [ "$pick" -le "${#PARTS[@]}" ]; then
     dev="${PARTS[$((pick-1))]%% *}"; mp="$(lsblk -no MOUNTPOINT "$dev" | head -1)"
@@ -38,19 +75,6 @@ choose_drive() {
 mkdir -p "$WORK" 2>/dev/null || sudo mkdir -p "$WORK" && sudo chown "$USER" "$WORK" 2>/dev/null
 cd "$WORK" || { echo "Kein Zugriff auf $WORK (Laufwerk eingehaengt und beschreibbar?)"; exit 1; }
 echo "Arbeitsordner: $WORK"
-say() { printf '\n== %s\n' "$*"; }
-
-say "1/4 Abhaengigkeiten"
-if command -v apt-get >/dev/null; then
-  sudo apt-get update -qq && sudo apt-get install -y python3 curl tar gzip libudev1 xvfb x11-utils \
-    mesa-vulkan-drivers libgl1-mesa-dri ffmpeg gstreamer1.0-libav gstreamer1.0-plugins-good gstreamer1.0-plugins-bad \
-    libgtk-3-0 libxkbcommon-x11-0 || echo "(apt teilweise fehlgeschlagen, ich versuche trotzdem weiter)"
-elif command -v pacman >/dev/null; then
-  sudo pacman -S --needed --noconfirm python curl tar xorg-server-xvfb xorg-xwininfo vulkan-icd-loader \
-    mesa ffmpeg gst-libav gst-plugins-good gst-plugins-bad gtk3 libxkbcommon-x11 || true
-else
-  echo "Unbekannte Distribution: bitte python3, curl, Vulkan-Treiber und gstreamer-libav selbst installieren."
-fi
 
 say "2/4 Speicherplatz"
 df -h "$WORK" | tail -1
