@@ -1,4 +1,4 @@
-//! Kuro Games launcher distribution (Wuthering Waves).
+//! Kuro Games launcher distribution (Wuthering Waves, Punishing: Gray Raven).
 //!
 //! The official launcher reads an `index.json` ("game config"). It comes in two
 //! shapes:
@@ -20,6 +20,14 @@ const WUWA_INDEX_URLS: &[&str] = &[
 ];
 /// Extra download mirror used by the official launcher.
 const WUWA_EXTRA_CDNS: &[&str] = &["https://hw-pcdownload-aliyun.aki-game.net"];
+
+/// Game config of the global Punishing: Gray Raven client. The `50015_…` part is
+/// the public launcher token Kuro's own launcher uses (shared, not an account secret).
+const PGR_INDEX_URLS: &[&str] = &[
+    "https://prod-alicdn-gamestarter.kurogame.com/launcher/game/G143/50015_LWdk9D2Ep9mpJmqBZZkcPBU2YNraEWBQ/index.json",
+    "https://zspms-alicdn-gamestarter.kurogame.net/launcher/game/G143/50015_LWdk9D2Ep9mpJmqBZZkcPBU2YNraEWBQ/index.json",
+];
+const PGR_EXTRA_CDNS: &[&str] = &["https://zspms-alicdn-gamestarter.kurogame.net"];
 /// Resource quality GachaHub installs (the official launcher's default).
 pub const DEFAULT_QUALITY: &str = "HD";
 
@@ -39,7 +47,7 @@ pub struct KuroBuild {
 }
 
 pub fn supports(game_id: &str) -> bool {
-    game_id == "wuwa"
+    matches!(game_id, "wuwa" | "pgr")
 }
 
 /// Extra launch arguments the official launcher passes (resource quality).
@@ -53,6 +61,7 @@ pub fn launch_args(game_id: &str) -> Vec<String> {
 fn index_urls(game_id: &str) -> &'static [&'static str] {
     match game_id {
         "wuwa" => WUWA_INDEX_URLS,
+        "pgr" => PGR_INDEX_URLS,
         _ => &[],
     }
 }
@@ -60,6 +69,7 @@ fn index_urls(game_id: &str) -> &'static [&'static str] {
 fn extra_cdns(game_id: &str) -> &'static [&'static str] {
     match game_id {
         "wuwa" => WUWA_EXTRA_CDNS,
+        "pgr" => PGR_EXTRA_CDNS,
         _ => &[],
     }
 }
@@ -378,54 +388,90 @@ mod tests {
 /// Real-server check: `cargo test -- --ignored live_`.
 #[cfg(test)]
 mod live {
-    #[tokio::test]
-    #[ignore]
-    async fn live_wuwa_index() {
+    async fn check(game: &str, exe_suffix: &str) {
         let client = reqwest::Client::builder()
             .user_agent(crate::USER_AGENT)
             .build()
             .unwrap();
-        for url in super::WUWA_INDEX_URLS {
+        for url in super::index_urls(game) {
             match client.get(*url).send().await {
                 Ok(r) => {
                     let status = r.status();
                     let bytes = r.bytes().await.unwrap_or_default();
-                    println!("LIVE wuwa {url}: HTTP {status}, {} bytes", bytes.len());
-                    let text = super::decode_json(&bytes, url)
-                        .map(|v| v.to_string())
-                        .unwrap_or_else(|e| e);
-                    println!(
-                        "LIVE wuwa body: {}",
-                        &text.chars().take(2500).collect::<String>()
-                    );
+                    println!("LIVE {game} {url}: HTTP {status}, {} bytes", bytes.len());
                 }
-                Err(e) => println!("LIVE wuwa {url}: {e}"),
+                Err(e) => println!("LIVE {game} {url}: {e}"),
             }
         }
-        let index = super::fetch_index(&client, "wuwa").await.unwrap();
-        println!("LIVE wuwa index: {index:?}");
-        let build = super::fetch_build(&client, "wuwa").await.unwrap();
+        let index = super::fetch_index(&client, game).await.unwrap();
+        println!(
+            "LIVE {game} index: version {} cdns {:?} parts {}",
+            index.version,
+            index.cdns,
+            index.parts.len()
+        );
+        let build = super::fetch_build(&client, game).await.unwrap();
         let total: u64 = build.files.iter().map(|f| f.size).sum();
         println!(
-            "LIVE wuwa: version {} with {} files, {:.1} GB; first {:?}",
+            "LIVE {game}: version {} with {} files, {:.1} GB; first {:?}",
             build.version,
             build.files.len(),
             total as f64 / 1e9,
-            build.files.first()
+            build.files.first().map(|f| &f.dest)
         );
         assert!(!build.files.is_empty());
         let exe = build
             .files
             .iter()
-            .find(|f| f.dest.ends_with(".exe"))
-            .expect("an exe in the file list");
+            .find(|f| f.dest.ends_with(exe_suffix))
+            .unwrap_or_else(|| panic!("{exe_suffix} missing from the file list"));
         let head = client.head(&exe.url).send().await.unwrap();
         println!(
-            "LIVE wuwa: {} → HTTP {} {:?}",
+            "LIVE {game}: {} -> HTTP {} {:?}",
             exe.url,
             head.status(),
             head.content_length()
         );
         assert!(head.status().is_success());
+        // a small file, fully checked
+        let f = build
+            .files
+            .iter()
+            .filter(|f| f.size > 0)
+            .min_by_key(|f| f.size)
+            .unwrap();
+        let body = client
+            .get(&f.url)
+            .send()
+            .await
+            .unwrap()
+            .error_for_status()
+            .unwrap()
+            .bytes()
+            .await
+            .unwrap();
+        assert_eq!(
+            format!("{:x}", md5::compute(&body)),
+            f.md5,
+            "md5 of {}",
+            f.dest
+        );
+        println!(
+            "LIVE {game}: sample {} ({} bytes) md5 OK",
+            f.dest,
+            body.len()
+        );
+    }
+
+    #[tokio::test]
+    #[ignore]
+    async fn live_wuwa_index() {
+        check("wuwa", "Wuthering Waves.exe").await;
+    }
+
+    #[tokio::test]
+    #[ignore]
+    async fn live_pgr_index() {
+        check("pgr", "PGR.exe").await;
     }
 }

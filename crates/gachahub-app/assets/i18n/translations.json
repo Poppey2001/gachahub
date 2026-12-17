@@ -1686,5 +1686,9 @@
  "Official launcher installed and started – download the game there. GachaHub detects it automatically afterwards.": {
   "es": "Launcher oficial instalado e iniciado: descarga allí el juego. GachaHub lo detectará automáticamente después.",
   "fr": "Launcher officiel installé et lancé – téléchargez-y le jeu. GachaHub le détectera ensuite automatiquement."
+ },
+ "GachaHub downloads Punishing: Gray Raven (Global PC) straight from Kuro's official launcher servers – file by file with MD5 checks, resumable, updates only fetch changed files. Steam works too.": {
+  "es": "GachaHub descarga Punishing: Gray Raven (PC global) directamente de los servidores oficiales del launcher de Kuro, archivo por archivo con comprobación MD5, reanudable; las actualizaciones solo descargan los archivos modificados. Steam también funciona.",
+  "fr": "GachaHub télécharge Punishing: Gray Raven (PC global) directement depuis les serveurs officiels du launcher Kuro – fichier par fichier avec vérification MD5, reprenable, les mises à jour ne récupèrent que les fichiers modifiés. Steam fonctionne aussi."
  }
 }

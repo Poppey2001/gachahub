@@ -426,16 +426,16 @@
       "Linux (Steam/Proton)"
     ],
     "installModes": [
-      "Steam",
-      "Official launcher import"
+      "Direct download (Kuro)",
+      "Steam"
     ],
     "status": "not_installed",
     "modPolicy": "restricted",
     "accent": "#ff5a4f",
     "accent2": "#ffb347",
     "version": "Latest",
-    "notes": "Install via Steam with one click – GachaHub detects the installation automatically and launches it through Steam.",
-    "notesDe": "Mit einem Klick über Steam installieren – GachaHub erkennt die Installation automatisch und startet das Spiel über Steam.",
+    "notes": "GachaHub downloads Punishing: Gray Raven (Global PC) straight from Kuro's official launcher servers – file by file with MD5 checks, resumable, updates only fetch changed files. Steam works too.",
+    "notesDe": "GachaHub lädt Punishing: Gray Raven (Global-PC) direkt von den offiziellen Kuro-Launcher-Servern – Datei für Datei mit MD5-Prüfung, fortsetzbar, Updates laden nur geänderte Dateien. Steam geht auch.",
     "assets": {
       "background": null,
       "video": null,
