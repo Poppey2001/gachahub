@@ -69,6 +69,130 @@ pub fn add_to_steam() -> Result<String, String> {
     ))
 }
 
+/// `gachahub --selftest <id> [folder]`: install one game with GachaHub's own downloader,
+/// start it through umu/Proton for 90 s and write a report (`gachahub-selftest-<id>.txt`
+/// in the current folder). For testing games on a real machine (Steam Deck, PC).
+#[cfg(target_os = "linux")]
+pub fn selftest(game_id: &str, folder: Option<&str>) -> Result<String, String> {
+    use gachahub_core::{download_manager, install, launcher, umu, CoreEvent, EventSink};
+    use std::sync::{Arc, Mutex};
+    use std::time::Duration;
+    let rt = tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()
+        .map_err(|e| e.to_string())?;
+    let mut report = String::new();
+    let mut say = |line: String| {
+        println!("{line}");
+        report.push_str(&line);
+        report.push('\n');
+    };
+    let dir = std::path::PathBuf::from(folder.map(String::from).unwrap_or_else(|| {
+        format!(
+            "{}/GachaHub-selftest/{game_id}",
+            std::env::var("HOME").unwrap_or_else(|_| ".".into())
+        )
+    }));
+    let outcome: Result<(), String> = rt.block_on(async {
+        let umu_run = match umu::find() {
+            Some(p) => p,
+            None => umu::install().await?,
+        };
+        say(format!("umu: {}", umu_run.display()));
+        let last: Arc<Mutex<Option<install::InstallJob>>> = Arc::new(Mutex::new(None));
+        let sink: EventSink = {
+            let last = last.clone();
+            Arc::new(move |ev| {
+                if let CoreEvent::Download(j) = ev {
+                    *last.lock().unwrap() = Some(j);
+                }
+            })
+        };
+        let opts = download_manager::DownloadOptions::default();
+        let job = download_manager::start(
+            sink,
+            game_id.to_string(),
+            dir.to_string_lossy().into_owned(),
+            opts,
+        )
+        .await?;
+        say(format!(
+            "Download: {:.1} GB nach {}",
+            job.total_bytes as f64 / 1e9,
+            dir.display()
+        ));
+        loop {
+            tokio::time::sleep(Duration::from_secs(10)).await;
+            let j = last.lock().unwrap().clone();
+            if let Some(j) = j {
+                println!("  {:.0}% {}", j.progress * 100.0, j.phase);
+                match j.phase.as_str() {
+                    "ready" => break,
+                    "error" | "cancelled" => {
+                        return Err(format!("Download fehlgeschlagen: {:?}", j.message))
+                    }
+                    _ => {}
+                }
+            }
+        }
+        let exe = install::find_executable(&dir, game_id).ok_or("keine Spiel-EXE gefunden")?;
+        say(format!("EXE: {}", exe.display()));
+        let log_dir = dir.join("proton-logs");
+        let _ = std::fs::create_dir_all(&log_dir);
+        let mut env = std::collections::HashMap::new();
+        env.insert("PROTON_LOG".to_string(), "1".to_string());
+        env.insert(
+            "PROTON_LOG_DIR".to_string(),
+            log_dir.to_string_lossy().into_owned(),
+        );
+        let prefix = dir.join("prefix");
+        let (res, mut child) = launcher::launch_exe(
+            game_id,
+            &exe.to_string_lossy(),
+            "auto",
+            "",
+            "",
+            &prefix.to_string_lossy(),
+            Vec::new(),
+            env,
+            false,
+            false,
+            false,
+            false,
+        )?;
+        say(format!("Start: {}", res.command_preview));
+        let name = exe.file_name().unwrap().to_string_lossy().into_owned();
+        for secs in [30u64, 60, 90] {
+            tokio::time::sleep(Duration::from_secs(30)).await;
+            let up = std::process::Command::new("pgrep")
+                .args(["-f", &name])
+                .output()
+                .is_ok_and(|o| o.status.success());
+            say(format!(
+                "nach {secs}s: Prozess läuft={up}, Wrapper beendet={:?}",
+                child.try_wait().ok().flatten().map(|s| s.code())
+            ));
+        }
+        let _ = child.kill();
+        let _ = std::process::Command::new("pkill")
+            .args(["-f", &name])
+            .status();
+        say(format!("Proton-Logs: {}", log_dir.display()));
+        Ok(())
+    });
+    if let Err(e) = &outcome {
+        report.push_str(&format!("FEHLER: {e}\n"));
+    }
+    let file = format!("gachahub-selftest-{game_id}.txt");
+    let _ = std::fs::write(&file, &report);
+    outcome.map(|_| format!("Bericht: {file}"))
+}
+
+#[cfg(not(target_os = "linux"))]
+pub fn selftest(_game_id: &str, _folder: Option<&str>) -> Result<String, String> {
+    Err("--selftest gibt es nur unter Linux".into())
+}
+
 /// `--launch <id>` / `--launch=<id>` from the command line.
 pub fn launch_arg(args: &[String]) -> Option<String> {
     let mut it = args.iter().skip(1);

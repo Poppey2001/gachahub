@@ -99,7 +99,11 @@ async fn game_linux_e2e() {
     .expect("start download");
     // never fill the machine: a full install needs its size (plus a margin) free
     let free = gachahub_core::mover::free_space(&std::env::temp_dir()).unwrap_or(u64::MAX);
-    let needs = if smoke.is_some() { smoke.unwrap() } else { job.total_bytes + job.total_bytes / 8 };
+    let needs = if smoke.is_some() {
+        smoke.unwrap()
+    } else {
+        job.total_bytes + job.total_bytes / 8
+    };
     if needs > free {
         let _ = download_manager::cancel(&sink, &job.id);
         panic!(

@@ -28,6 +28,19 @@ fn main() -> eframe::Result {
             }
         }
     }
+    if let Some(i) = args.iter().position(|a| a == "--selftest") {
+        let id = args.get(i + 1).cloned().unwrap_or_default();
+        match headless::selftest(&id, args.get(i + 2).map(String::as_str)) {
+            Ok(msg) => {
+                println!("GachaHub: {msg}");
+                return Ok(());
+            }
+            Err(e) => {
+                eprintln!("GachaHub: {e}");
+                std::process::exit(1);
+            }
+        }
+    }
     if let Some(game_id) = headless::launch_arg(&args) {
         match headless::launch(&game_id) {
             Ok(()) => return Ok(()),

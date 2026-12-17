@@ -268,7 +268,10 @@ mod tests {
         let html = r#"<a href="/O/u/releases/download/1.4.0/umu-launcher-1.4.0-zipapp.tar" rel="nofollow">"#;
         let (n, u) = super::pick_asset_html(html).unwrap();
         assert_eq!(n, "umu-launcher-1.4.0-zipapp.tar");
-        assert_eq!(u, "https://github.com/O/u/releases/download/1.4.0/umu-launcher-1.4.0-zipapp.tar");
+        assert_eq!(
+            u,
+            "https://github.com/O/u/releases/download/1.4.0/umu-launcher-1.4.0-zipapp.tar"
+        );
         assert!(super::os_release_is_steamos(
             "NAME=\"SteamOS\"\nID=steamos\nID_LIKE=arch\n"
         ));
