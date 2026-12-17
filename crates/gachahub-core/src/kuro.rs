@@ -38,6 +38,9 @@ pub struct KuroFile {
     pub url: String,
     pub size: u64,
     pub md5: String,
+    /// `(offset, length)`: the file is that slice of the object at `url`
+    /// (files stored inside larger "pak" objects, fetched with HTTP Range).
+    pub range: Option<(u64, u64)>,
 }
 
 #[derive(Debug, Clone)]
@@ -238,6 +241,7 @@ pub fn parse_resources(root: &Value, base_url: &str) -> Result<Vec<KuroFile>, St
                     .trim()
                     .to_ascii_lowercase(),
                 dest,
+                range: None,
             })
         })
         .collect();

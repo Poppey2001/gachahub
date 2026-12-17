@@ -288,6 +288,7 @@ pub fn supports_direct_download(game_id: &str) -> bool {
         || crate::sunborn::supports(game_id)
         || matches!(game_id, "endfield" | "arknights")
         || crate::seasun::supports(game_id)
+        || crate::pwpatcher::supports(game_id)
 }
 
 pub async fn resolve_plan(
@@ -341,6 +342,9 @@ pub async fn latest_version_for(game_id: &str, edition: Option<&str>) -> Result<
     }
     if crate::seasun::supports(game_id) {
         return crate::seasun::latest_version(&client).await;
+    }
+    if crate::pwpatcher::supports(game_id) {
+        return crate::pwpatcher::latest_version(&client, game_id).await;
     }
     if game_id == "arknights" {
         return crate::hypergryph::arknights_version(&client).await;
@@ -426,6 +430,14 @@ pub async fn start(
                 total_bytes,
                 resource_list_url: None,
                 notes: Vec::new(),
+            },
+        })
+    } else if crate::pwpatcher::supports(&game_id) {
+        let build = crate::pwpatcher::fetch_build(&client, &game_id).await?;
+        Ok(Source::Files {
+            build: crate::kuro::KuroBuild {
+                version: build.version,
+                files: build.files,
             },
         })
     } else if crate::seasun::supports(&game_id) {
@@ -1076,7 +1088,7 @@ async fn plain_file(
     tracker.add(current);
     loop {
         control.wait_if_paused().await?;
-        match download_range(client, tracker, &file.url, &part, &mut current).await {
+        match download_range(client, tracker, &file.url, &part, &mut current, file.range).await {
             Ok(true) => break,
             Ok(false) => continue,
             Err(e) if e == CANCELLED => return Err(e),
@@ -1180,7 +1192,7 @@ async fn run_direct(
         let mut failures = 0u32;
         loop {
             control.wait_if_paused().await?;
-            match download_range(&client, tracker, &package.url, &part, &mut current).await {
+            match download_range(&client, tracker, &package.url, &part, &mut current, None).await {
                 Ok(true) => break,
                 Ok(false) => continue, // paused: reconnect from the committed offset
                 Err(e) if e == CANCELLED => return Err(e),
@@ -1246,20 +1258,47 @@ async fn run_direct(
 
 /// Stream `url` into `part` starting at `current`. Returns Ok(true) when the
 /// file is complete, Ok(false) when interrupted by a pause.
+///
+/// `slice = Some((offset, length))` downloads only that part of the object (a
+/// file stored inside a larger "pak"); `current` then counts bytes of the slice.
 async fn download_range(
     client: &reqwest::Client,
     tracker: &Tracker,
     url: &str,
     part: &Path,
     current: &mut u64,
+    slice: Option<(u64, u64)>,
 ) -> Result<bool, String> {
     let control = &tracker.control;
     let mut request = client.get(url);
-    if *current > 0 {
-        request = request.header(RANGE, format!("bytes={current}-"));
+    match slice {
+        Some((offset, length)) => {
+            if length == 0 {
+                fs::File::create(part).await.map_err(|e| e.to_string())?;
+                return Ok(true);
+            }
+            if *current >= length {
+                return Ok(true);
+            }
+            request = request.header(
+                RANGE,
+                format!("bytes={}-{}", offset + *current, offset + length - 1),
+            );
+        }
+        None if *current > 0 => {
+            request = request.header(RANGE, format!("bytes={current}-"));
+        }
+        None => {}
     }
     let mut response = request.send().await.map_err(|e| e.to_string())?;
-    if *current > 0 && response.status() != reqwest::StatusCode::PARTIAL_CONTENT {
+    if slice.is_some() && response.status() != reqwest::StatusCode::PARTIAL_CONTENT {
+        return Err(format!(
+            "the server ignored the range request for {url} (HTTP {})",
+            response.status()
+        ));
+    }
+    if slice.is_none() && *current > 0 && response.status() != reqwest::StatusCode::PARTIAL_CONTENT
+    {
         // Server ignores Range – restart this file cleanly.
         tracker.done.fetch_sub(
             (*current).min(tracker.done.load(Ordering::Relaxed)),
@@ -1416,9 +1455,8 @@ fn extract_packages(files: &[PathBuf], root: &Path, tracker: &Tracker) -> Result
         if lower.ends_with(".zip") {
             extract_zip(MultiFile::open(&parts)?, root, tracker, size)?;
         } else if lower.ends_with(".7z") || lower.ends_with(".rar") {
-            let tool = crate::mod_manager::find_7zip().ok_or(
-                "7-Zip is required to extract this game package. Please install 7-Zip and retry.",
-            )?;
+            // a system 7-Zip, or GachaHub's own copy (downloaded from 7-zip.org)
+            let tool = crate::sevenzip::ensure_blocking()?;
             let status = std::process::Command::new(tool)
                 .arg("x")
                 .arg("-y")
@@ -1606,14 +1644,25 @@ mod tests {
                     let range = text.lines().find_map(|l| {
                         l.to_ascii_lowercase()
                             .strip_prefix("range: bytes=")
-                            .map(|r| r.trim_end_matches('-').parse::<usize>().unwrap_or(0))
+                            .map(|r| {
+                                let (a, b) = r.split_once('-').unwrap_or((r, ""));
+                                (
+                                    a.trim().parse::<usize>().unwrap_or(0),
+                                    b.trim().parse::<usize>().ok(),
+                                )
+                            })
                     });
                     let resp = match files.get(&path) {
                         Some(body) => {
-                            let start = range.unwrap_or(0).min(body.len());
+                            let start = range.map(|r| r.0).unwrap_or(0).min(body.len());
+                            let end = range
+                                .and_then(|r| r.1)
+                                .map(|e| (e + 1).min(body.len()))
+                                .unwrap_or(body.len())
+                                .max(start);
                             let status = if range.is_some() { "206 Partial Content" } else { "200 OK" };
-                            let mut r = format!("HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", body.len() - start).into_bytes();
-                            r.extend_from_slice(&body[start..]);
+                            let mut r = format!("HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", end - start).into_bytes();
+                            r.extend_from_slice(&body[start..end]);
                             r
                         }
                         None => b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".to_vec(),
@@ -1835,6 +1884,7 @@ mod tests {
             url: format!("{base}/res/{dest}"),
             size: data.len() as u64,
             md5: format!("{:x}", md5::compute(data)),
+            range: None,
         };
         let files = vec![
             mk("Client/Binaries/Win64/Client-Win64-Shipping.exe", &exe),
@@ -2028,6 +2078,63 @@ mod tests {
             std::fs::read(root.join("Arknights_Data/a#b.ab")).unwrap(),
             ab
         );
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[tokio::test]
+    async fn pak_entries_download_with_range_and_repair() {
+        std::env::set_var("NO_PROXY", "127.0.0.1");
+        std::env::set_var("no_proxy", "127.0.0.1");
+        // a "pak" object holding three files back to back
+        let a = vec![1u8; 3000];
+        let b = b"second file".to_vec();
+        let c: Vec<u8> = (0..5000u32).map(|i| (i % 13) as u8).collect();
+        let pak: Vec<u8> = [a.clone(), b.clone(), c.clone()].concat();
+        let mut served = HashMap::new();
+        served.insert("/Res/f/pak.obj".to_string(), pak);
+        served.insert("/Res/0/plain.ini".to_string(), b"[plain]".to_vec());
+        let base = serve(served).await;
+        let md5 = |d: &[u8]| format!("{:x}", md5::compute(d));
+        let entry = |dest: &str, off: u64, data: &[u8]| crate::kuro::KuroFile {
+            dest: dest.into(),
+            url: format!("{base}/Res/f/pak.obj"),
+            size: data.len() as u64,
+            md5: md5(data),
+            range: Some((off, data.len() as u64)),
+        };
+        let files = vec![
+            entry("Client/a.pak", 0, &a),
+            entry("Client/b.pak", 3000, &b),
+            entry("Client/sub/c.pak", 3000 + b.len() as u64, &c),
+            crate::kuro::KuroFile {
+                dest: "Client/plain.ini".into(),
+                url: format!("{base}/Res/0/plain.ini"),
+                size: 7,
+                md5: md5(b"[plain]"),
+                range: None,
+            },
+        ];
+        let root = std::env::temp_dir().join(format!("gachahub-pak-{}", Uuid::new_v4()));
+        std::fs::create_dir_all(&root).unwrap();
+        let mut opts = DownloadOptions::default();
+        run_files(&tracker(), &files, &root, &opts).await.unwrap();
+        assert_eq!(std::fs::read(root.join("Client/a.pak")).unwrap(), a);
+        assert_eq!(std::fs::read(root.join("Client/b.pak")).unwrap(), b);
+        assert_eq!(std::fs::read(root.join("Client/sub/c.pak")).unwrap(), c);
+        assert_eq!(
+            std::fs::read(root.join("Client/plain.ini")).unwrap(),
+            b"[plain]"
+        );
+        // damage one slice and repair it (only that slice is fetched again)
+        std::fs::write(root.join("Client/sub/c.pak"), vec![0u8; 5000]).unwrap();
+        opts.kind = JobKind::Verify;
+        run_files(&tracker(), &files, &root, &opts).await.unwrap();
+        assert_eq!(std::fs::read(root.join("Client/sub/c.pak")).unwrap(), c);
+        // resume: a half-written part file continues at the right offset
+        std::fs::remove_file(root.join("Client/sub/c.pak")).unwrap();
+        std::fs::write(root.join("Client/sub/c.pak.gachahub-part"), &c[..1234]).unwrap();
+        run_files(&tracker(), &files, &root, &opts).await.unwrap();
+        assert_eq!(std::fs::read(root.join("Client/sub/c.pak")).unwrap(), c);
         let _ = std::fs::remove_dir_all(&root);
     }
 }

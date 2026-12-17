@@ -114,6 +114,7 @@ impl Bundle {
             ),
             size: self.size,
             md5: self.md5.to_lowercase(),
+            range: None,
         }
     }
 }

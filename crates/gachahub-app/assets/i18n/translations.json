@@ -1690,5 +1690,13 @@
  "GachaHub downloads Punishing: Gray Raven (Global PC) straight from Kuro's official launcher servers – file by file with MD5 checks, resumable, updates only fetch changed files. Steam works too.": {
   "es": "GachaHub descarga Punishing: Gray Raven (PC global) directamente de los servidores oficiales del launcher de Kuro, archivo por archivo con comprobación MD5, reanudable; las actualizaciones solo descargan los archivos modificados. Steam también funciona.",
   "fr": "GachaHub télécharge Punishing: Gray Raven (PC global) directement depuis les serveurs officiels du launcher Kuro – fichier par fichier avec vérification MD5, reprenable, les mises à jour ne récupèrent que les fichiers modifiés. Steam fonctionne aussi."
+ },
+ "GachaHub downloads Neverness to Everness (Global PC) straight from Perfect World's official patch servers – file by file with MD5 checks, resumable. Anti-cheat protected – mods stay disabled.": {
+  "es": "GachaHub descarga Neverness to Everness (PC global) directamente de los servidores de parches oficiales de Perfect World, archivo por archivo con comprobación MD5, reanudable. Protegido por anti-cheat: los mods permanecen desactivados.",
+  "fr": "GachaHub télécharge Neverness to Everness (PC global) directement depuis les serveurs de patch officiels de Perfect World – fichier par fichier avec vérification MD5, reprenable. Protégé par un anti-triche – les mods restent désactivés."
+ },
+ "GachaHub downloads Tower of Fantasy (Global PC) straight from the official patch servers – file by file with MD5 checks, resumable. Steam works too.": {
+  "es": "GachaHub descarga Tower of Fantasy (PC global) directamente de los servidores de parches oficiales, archivo por archivo con comprobación MD5, reanudable. Steam también funciona.",
+  "fr": "GachaHub télécharge Tower of Fantasy (PC global) directement depuis les serveurs de patch officiels – fichier par fichier avec vérification MD5, reprenable. Steam fonctionne aussi."
  }
 }

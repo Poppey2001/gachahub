@@ -21,6 +21,7 @@ pub mod official_icons;
 pub mod platform;
 pub mod postinstall;
 pub mod providers;
+pub mod pwpatcher;
 pub mod runners;
 pub mod seasun;
 pub mod self_update;

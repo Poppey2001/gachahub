@@ -68,9 +68,43 @@ async fn linux_build_urls(client: &reqwest::Client) -> Vec<String> {
     urls
 }
 
+/// Official stand-alone console 7-Zip for Windows (extracts `.7z`).
+const WINDOWS_7ZR: &str = "https://www.7-zip.org/a/7zr.exe";
+
 fn managed() -> Option<PathBuf> {
-    let home = std::env::var_os("HOME")?;
-    Some(PathBuf::from(home).join(".local/share/gachahub/tools/7zip/7zz"))
+    if cfg!(windows) {
+        let local = std::env::var_os("LOCALAPPDATA")?;
+        Some(PathBuf::from(local).join("gachahub/tools/7zip/7zr.exe"))
+    } else {
+        let home = std::env::var_os("HOME")?;
+        Some(PathBuf::from(home).join(".local/share/gachahub/tools/7zip/7zz"))
+    }
+}
+
+async fn download_windows() -> Result<String, String> {
+    let target = managed().ok_or("LOCALAPPDATA not set")?;
+    let client = reqwest::Client::builder()
+        .user_agent(crate::USER_AGENT)
+        .build()
+        .map_err(|e| e.to_string())?;
+    let bytes = client
+        .get(WINDOWS_7ZR)
+        .send()
+        .await
+        .and_then(|r| r.error_for_status())
+        .map_err(|e| format!("7-Zip download: {e}"))?
+        .bytes()
+        .await
+        .map_err(|e| format!("7-Zip download: {e}"))?;
+    if bytes.len() < 100_000 || !bytes.starts_with(b"MZ") {
+        return Err("7-Zip download: unexpected file".into());
+    }
+    let dir = target.parent().ok_or("bad tools path")?;
+    std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    let tmp = target.with_extension("part");
+    std::fs::write(&tmp, &bytes).map_err(|e| e.to_string())?;
+    std::fs::rename(&tmp, &target).map_err(|e| e.to_string())?;
+    Ok(target.to_string_lossy().into_owned())
 }
 
 /// A working 7-Zip, if one is present.
@@ -135,16 +169,22 @@ pub fn ensure_blocking() -> Result<String, String> {
     if let Some(p) = find() {
         return Ok(p);
     }
-    if !cfg!(target_os = "linux") {
-        return Err("7-Zip was not found – please install it from 7-zip.org".into());
-    }
+    let fetch = async {
+        if cfg!(windows) {
+            download_windows().await
+        } else if cfg!(target_os = "linux") {
+            download_linux().await
+        } else {
+            Err("7-Zip was not found – please install it from 7-zip.org".to_string())
+        }
+    };
     match tokio::runtime::Handle::try_current() {
-        Ok(h) => h.block_on(download_linux()),
+        Ok(h) => h.block_on(fetch),
         Err(_) => tokio::runtime::Builder::new_current_thread()
             .enable_all()
             .build()
             .map_err(|e| e.to_string())?
-            .block_on(download_linux()),
+            .block_on(fetch),
     }
 }
 

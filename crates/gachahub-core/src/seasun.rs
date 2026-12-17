@@ -127,6 +127,7 @@ pub fn parse_manifest(doc: &Value, base: &str) -> Result<Build, String> {
             url,
             size,
             md5,
+            range: None,
         });
     }
     if !files.iter().any(|f| f.dest.eq_ignore_ascii_case(EXE)) {

@@ -11,6 +11,7 @@ on:
       - "crates/gachahub-core/src/kuro.rs"
       - "crates/gachahub-core/src/official_icons.rs"
       - "crates/gachahub-core/src/hypergryph.rs"
+      - "crates/gachahub-core/src/pwpatcher.rs"
       - "crates/gachahub-core/src/umu.rs"
       - "crates/gachahub-core/src/seasun.rs"
       - "crates/gachahub-core/src/official.rs"

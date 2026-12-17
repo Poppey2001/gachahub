@@ -293,6 +293,7 @@
       "Linux (untested, Proton)"
     ],
     "installModes": [
+      "Direct download (official patch servers)",
       "Official launcher import"
     ],
     "status": "not_installed",
@@ -300,7 +301,7 @@
     "accent": "#b48cff",
     "accent2": "#ff6fb5",
     "version": "Latest",
-    "notes": "Install NTE with its official launcher, then click “Import game” and select the game folder. Anti-cheat protected – mods stay disabled.",
+    "notes": "GachaHub downloads Neverness to Everness (Global PC) straight from Perfect World's official patch servers – file by file with MD5 checks, resumable. Anti-cheat protected – mods stay disabled.",
     "assets": {
       "background": null,
       "video": null,
@@ -309,7 +310,7 @@
     },
     "xxmiImporter": null,
     "subtitleDe": "Übernatürliches Open-World-RPG in der Großstadt",
-    "notesDe": "Installiere NTE mit dem offiziellen Launcher und klicke dann auf „Spiel importieren“, um den Spielordner auszuwählen. Anti-Cheat-geschützt – Mods bleiben deaktiviert.",
+    "notesDe": "GachaHub lädt Neverness to Everness (Global-PC) direkt von den offiziellen Patch-Servern von Perfect World – Datei für Datei mit MD5-Prüfung, fortsetzbar. Anti-Cheat geschützt – Mods bleiben deaktiviert.",
     "steamNames": [
       "Neverness to Everness"
     ],
@@ -532,16 +533,16 @@
       "Linux (Steam/Proton)"
     ],
     "installModes": [
-      "Steam",
-      "Official launcher import"
+      "Direct download (official patch servers)",
+      "Steam"
     ],
     "status": "not_installed",
     "modPolicy": "restricted",
     "accent": "#7ad7ff",
     "accent2": "#b28cff",
     "version": "Latest",
-    "notes": "Install via Steam with one click – GachaHub detects the installation automatically and launches it through Steam.",
-    "notesDe": "Mit einem Klick über Steam installieren – GachaHub erkennt die Installation automatisch und startet das Spiel über Steam.",
+    "notes": "GachaHub downloads Tower of Fantasy (Global PC) straight from the official patch servers – file by file with MD5 checks, resumable. Steam works too.",
+    "notesDe": "GachaHub lädt Tower of Fantasy (Global-PC) direkt von den offiziellen Patch-Servern – Datei für Datei mit MD5-Prüfung, fortsetzbar. Steam geht auch.",
     "assets": {
       "background": null,
       "video": null,

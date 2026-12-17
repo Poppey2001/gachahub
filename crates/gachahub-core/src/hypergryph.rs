@@ -147,6 +147,7 @@ pub fn parse_yostar_files(index: &Value, base: &str) -> Result<Vec<KuroFile>, St
                     format!("crc64:{hash}")
                 },
                 dest,
+                range: None,
             })
         })
         .collect();
