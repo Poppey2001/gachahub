@@ -29,9 +29,9 @@ eigenständige Rust-Bibliothek.
 
 | Weg | Spiele |
 |---|---|
-| Direkt in GachaHub herunterladen | Genshin Impact, Honkai: Star Rail, Zenless Zone Zero, Honkai Impact 3rd (HoYoPlay/Sophon), Wuthering Waves (Kuro), GFL2 – Global (Darkwinter) oder Asien (Haoplay), Arknights (Yostar), Arknights: Endfield (Gryphline) |
-| Über Steam (GachaHub öffnet Steam, erkennt die Installation und startet über Steam) | GFL2, Wuthering Waves, Blue Archive, Limbus Company, Snowbreak, Reverse: 1999, Tower of Fantasy, Punishing: Gray Raven |
-| Offizieller Launcher + „Spiel importieren“ | alle übrigen, z. B. NTE |
+| **Direkt in GachaHub herunterladen** (offizielle Server, Prüfsummen, fortsetzbar) | Genshin Impact, Honkai: Star Rail, Zenless Zone Zero, Honkai Impact 3rd (HoYoPlay/Sophon) · Wuthering Waves, Punishing: Gray Raven (Kuro) · GFL2 – Global (Darkwinter) oder Asien (Haoplay) · Arknights (Yostar) · Arknights: Endfield (Gryphline) · Snowbreak (Seasun) · Neverness to Everness, Tower of Fantasy (Perfect World) · Reverse: 1999 (Bluepoch) |
+| **Über Steam** (ein Klick öffnet Steams Installationsdialog, GachaHub erkennt das Spiel und startet über Steam) | Blue Archive, Limbus Company – beide gibt es auf dem PC nur bei Steam; als Alternative auch bei Spielen mit Steam-Version |
+| **Offizieller Launcher** (GachaHub installiert ihn, das Spiel lädst du dort) | Silver Palace |
 
 Bereits über Steam installierte Spiele findet GachaHub beim Start automatisch.
 
@@ -65,14 +65,14 @@ Alternativ im Terminal: `curl -fsSL https://raw.githubusercontent.com/Poppey2001
 - trägt **neu installierte Spiele automatisch in Steam** ein (abschaltbar unter Einstellungen → Steam & Steam Deck);
 - Spiele starten im Gaming-Modus direkt (`gachahub --launch <spiel>`), Spielzeit wird gezählt.
 
-| Spiel | Weg auf dem Deck | Stand |
+| Spiel | Weg unter Linux / auf dem Deck | Stand |
 |---|---|---|
 | Genshin, ZZZ, Wuthering Waves, Endfield | Direkt-Download + umu mit Proton-Fixes | laut Community spielbar |
-| Star Rail, HI3, Arknights, Snowbreak, GFL2 (Darkwinter) | Direkt-Download + umu | laut Community meist spielbar |
+| Star Rail, HI3, Arknights, PGR, Snowbreak, Reverse: 1999, Tower of Fantasy, GFL2 (Darkwinter) | Direkt-Download + umu | laut Community meist spielbar |
 | GFL2 (Haoplay) | Direkt-Download + umu-ID 0 + WebView2 | Anmeldefenster laut Community ok, mehr ungetestet |
-| Blue Archive, Limbus, PGR, Reverse: 1999, ToF | über Steam (Proton von Steam) | wie die Steam-Version |
-| Silver Palace | offizieller Launcher + WebView2 | ungetestet |
-| NTE | offizieller Launcher, Anti-Cheat | unter Proton unsicher |
+| Blue Archive, Limbus Company | Steam (Proton von Steam) | wie die Steam-Version |
+| Silver Palace | offizieller Launcher (entpackt) + WebView2 | Launcher öffnet sich unter Proton (CI-Test), Spiel ungetestet |
+| NTE | Direkt-Download, aber Anti-Cheat | Download ja – ob es unter Proton startet, ist unsicher |
 
 Spiele laufen über Proton mit **umu-launcher**. Auf CachyOS werden vorhandene Pakete
 (`umu-launcher`, `proton-cachyos`) genutzt.
