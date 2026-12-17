@@ -16,6 +16,11 @@
   „Automatisch“, umu verwaltet Proton) – ein später gelöschter Runner ließ SPIELEN sonst scheitern.
 - Das Installationsfenster zeigt den echten Platzbedarf pro Spiel (gemessene Größen, bei Endfield/Reverse: 1999 inkl.
   Archiv-Spitze) statt pauschal 30 GB.
+- **Linux-Test-Ergebnisse (CI, ohne GPU/WineD3D):** Arknights, Zenless Zone Zero (voll, 68,8 GB per Sophon) und
+  Snowbreak laufen/öffnen Fenster; Tower of Fantasy startet (Teil-Install); HI3 startet, stürzt wegen
+  Anti-Cheat-Treiber (`HoYoKProtect.sys`) ab; GFL2 und NTE beenden sich bei Teil-Installs (nicht aussagekräftig,
+  NTE hat zudem Anti-Cheat); Genshin/HSR/Endfield/ToF/R1999 sind für den CI-Runner (~114 GB frei) zu groß und
+  daher dort nicht komplett getestet.
 - Neue CI-Prüfung „Linux game test“: lädt ein Spiel mit GachaHubs Downloader und startet es unter Proton.
 
 # GachaHub v0.21.2 — Silver Palace auf dem Steam Deck
