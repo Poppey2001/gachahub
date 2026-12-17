@@ -211,8 +211,15 @@ impl GachaHubApp {
                 }
             }
             let prefix = gachahub_core::expand_user(&self.cfg.resolved(&game_id).prefix_path);
+            let launch_via = game.launch_via.clone();
             self.backend.blocking(move || {
-                let found = gachahub_core::official::detect(&game_id, &names, Some(&prefix));
+                // games that start through their launcher are playable as soon as
+                // the launcher is installed (the game is downloaded inside it)
+                let found = gachahub_core::official::detect(&game_id, &names, Some(&prefix))
+                    .or_else(|| {
+                        gachahub_core::official::find_launcher(&launch_via, Some(&prefix))
+                            .and_then(|l| Some((l.parent()?.to_path_buf(), l)))
+                    });
                 Msg::OfficialDetected(game_id, found)
             });
         }

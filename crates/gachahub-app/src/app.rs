@@ -418,6 +418,7 @@ impl GachaHubApp {
             app.check_app_update(false);
         }
         app.refresh_steam();
+        app.adopt_installed_launchers();
         app.official_icons_applied = app.cfg.global.official_icons;
         app.refresh_official_icons();
         app.refresh_runners();
@@ -924,6 +925,28 @@ impl GachaHubApp {
         self.refresh_installed_versions();
         if job.kind == "install" {
             self.auto_add_to_steam(&game_id);
+        }
+    }
+
+    /// Games that start through their publisher's launcher (Silver Palace): if
+    /// the launcher is installed but GachaHub has no path yet, use it, so PLAY
+    /// opens the launcher (where the game is downloaded and started).
+    pub fn adopt_installed_launchers(&mut self) {
+        for game in self.games.clone() {
+            if game.launch_via.is_empty() || !self.cfg.resolved(&game.id).executable_path.is_empty()
+            {
+                continue;
+            }
+            let prefix = gachahub_core::expand_user(&self.cfg.resolved(&game.id).prefix_path);
+            if let Some(launcher) =
+                gachahub_core::official::find_launcher(&game.launch_via, Some(&prefix))
+            {
+                let gs = self.cfg.game_mut(&game.id);
+                gs.install_path = launcher.parent().map(|p| p.to_string_lossy().into_owned());
+                gs.executable_path = Some(launcher.to_string_lossy().into_owned());
+                gs.installation_detected_at = Some(now_unix().to_string());
+                self.dirty_since.get_or_insert(0.0);
+            }
         }
     }
 

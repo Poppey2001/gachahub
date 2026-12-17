@@ -1,3 +1,11 @@
+# GachaHub v0.21.1 — Silver Palace: Spielen öffnet den Launcher
+
+## Behoben
+- **Silver Palace:** Nach der Installation des Launchers blieb der Button auf „INSTALLIEREN“ – „SPIELEN“
+  ging erst, wenn das Spiel komplett heruntergeladen und erkannt war. Jetzt gilt das Spiel als bereit, sobald
+  der offizielle Launcher installiert ist: **SPIELEN** öffnet den Launcher, dort lädst du das Spiel und
+  startest es mit „Start Game“. Ein bereits installierter Launcher wird beim Start von GachaHub erkannt.
+
 # GachaHub v0.21.0 — Silver Palace, Snowbreak-Download & Steam Deck out of the box
 
 ## Steam Deck: einfacher installieren, mehr läuft von selbst
