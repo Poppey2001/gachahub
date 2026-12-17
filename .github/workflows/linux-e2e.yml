@@ -2,24 +2,56 @@ name: Linux game test
 
 # Downloads a game with GachaHub's download manager on a Linux machine, finds its
 # executable and starts it through umu/Proton (like on a Steam Deck).
+# "smoke" = partial install (smallest files + executables) for games too big for the runner.
 on:
   workflow_dispatch:
     inputs:
-      game:
-        description: "Game id (arknights, snowbreak, pgr, …)"
+      games:
+        description: "Comma separated: game[:smoke_gb[:edition]], e.g. arknights,hsr,wuwa:6,gfl2:6:haoplay"
         default: "arknights"
 
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+    steps:
+      - id: m
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json,os
+          items=[]
+          for part in os.environ.get("GAMES","arknights").split(","):
+              f=part.strip().split(":")
+              if not f[0]: continue
+              items.append({"game":f[0],"smoke":f[1] if len(f)>1 else "","edition":f[2] if len(f)>2 else ""})
+          print("matrix="+json.dumps({"include":items}))
+          PY
+        env:
+          GAMES: ${{ github.event.inputs.games || 'arknights' }}
+
   e2e:
+    needs: plan
     runs-on: ubuntu-22.04
-    timeout-minutes: 120
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
+    name: ${{ matrix.game }}${{ matrix.smoke && format(' (smoke {0} GB)', matrix.smoke) || '' }}
     steps:
       - uses: actions/checkout@v4
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/share/swift
+          sudo docker image prune --all --force >/dev/null 2>&1 || true
+          df -h / /mnt
       - uses: dtolnay/rust-toolchain@stable
       - name: Install dependencies
         run: sudo apt-get update && sudo apt-get install -y libudev-dev xvfb imagemagick x11-utils mesa-vulkan-drivers libgl1-mesa-dri
       - uses: Swatinem/rust-cache@v2
       - name: Download, install and start the game
         env:
-          GAME: ${{ github.event.inputs.game || 'arknights' }}
+          GAME: ${{ matrix.game }}
+          SMOKE_GB: ${{ matrix.smoke }}
+          EDITION: ${{ matrix.edition }}
         run: xvfb-run -a -s "-screen 0 1280x800x24" cargo test -p gachahub-core --test game_linux_e2e -- --ignored --nocapture

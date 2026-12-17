@@ -70,6 +70,26 @@ pub struct DownloadOptions {
     pub voice_language: String,
     /// Edition for games with several official builds (GFL2: "darkwinter" / "haoplay").
     pub edition: Option<String>,
+    /// **Tests only:** fetch just the smallest files up to this many bytes plus every `.exe`
+    /// (a partial install to see how far a game starts). Games distributed as archives ignore it.
+    pub max_bytes: Option<u64>,
+}
+
+/// The smallest files up to `max` bytes plus every executable.
+pub fn limit_files(files: Vec<crate::kuro::KuroFile>, max: u64) -> Vec<crate::kuro::KuroFile> {
+    let (mut keep, mut rest): (Vec<_>, Vec<_>) = files
+        .into_iter()
+        .partition(|f| f.dest.to_ascii_lowercase().ends_with(".exe"));
+    rest.sort_by_key(|f| f.size);
+    let mut total: u64 = keep.iter().map(|f| f.size).sum();
+    for f in rest {
+        if total + f.size > max {
+            break;
+        }
+        total += f.size;
+        keep.push(f);
+    }
+    keep
 }
 
 impl Default for DownloadOptions {
@@ -80,6 +100,7 @@ impl Default for DownloadOptions {
             bandwidth_limit_mbps: None,
             voice_language: "en-us".into(),
             edition: None,
+            max_bytes: None,
         }
     }
 }
@@ -533,6 +554,13 @@ pub async fn start(
         }
     };
 
+    let source = match (source, opts.max_bytes) {
+        (Source::Files { mut build }, Some(max)) => {
+            build.files = limit_files(build.files, max);
+            Source::Files { build }
+        }
+        (other, _) => other,
+    };
     // Seasun's CDN throttles single connections: fetch many files at once
     let mut opts = opts;
     if crate::seasun::supports(&game_id) {
@@ -1070,7 +1098,11 @@ async fn run_gf2(
             .map_err(|e| format!("cannot write client marker: {e}"))?;
     }
     tracker.done.store(0, Ordering::Relaxed);
-    run_files(tracker, &build.files(), root, opts).await?;
+    let mut files = build.files();
+    if let Some(max) = opts.max_bytes {
+        files = limit_files(files, max);
+    }
+    run_files(tracker, &files, root, opts).await?;
     let (root, build) = (root.to_path_buf(), build.clone());
     tokio::task::spawn_blocking(move || sunborn::write_local_manifest(&root, &build))
         .await

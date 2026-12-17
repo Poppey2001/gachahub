@@ -1515,6 +1515,7 @@ impl GachaHubApp {
             bandwidth_limit_mbps: g.bandwidth_limit_mbps,
             voice_language: g.voice_language.clone(),
             edition: self.cfg.games.get(game_id).and_then(|g| g.edition.clone()),
+            max_bytes: None,
         };
         let sink = self.sink.clone();
         let gid = game_id.to_string();

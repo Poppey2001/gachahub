@@ -2,6 +2,9 @@
 //! download a game through the download manager, find its executable, start it
 //! through umu/Proton, and look at it. Needs internet, Xvfb and ImageMagick:
 //!   GAME=arknights xvfb-run -a cargo test -p gachahub-core --test game_linux_e2e -- --ignored --nocapture
+//! `SMOKE_GB=6` fetches only the smallest files up to that size plus the executables
+//! (for games too big for a CI machine): the game then starts as far as it can without its data.
+//! `EDITION=haoplay` picks a GFL2 edition.
 #![cfg(target_os = "linux")]
 
 use gachahub_core::{
@@ -58,6 +61,20 @@ async fn game_linux_e2e() {
     // 1) download through the download manager (the real code path of the INSTALL button)
     let dir = std::env::temp_dir().join(format!("e2e-{game}"));
     let _ = std::fs::remove_dir_all(&dir);
+    let smoke: Option<u64> = std::env::var("SMOKE_GB")
+        .ok()
+        .and_then(|v| v.parse::<f64>().ok())
+        .map(|gb| (gb * 1e9) as u64);
+    let edition = std::env::var("EDITION").ok().filter(|e| !e.is_empty());
+    println!(
+        "STEP mode: {} (free space {:.0} GB)",
+        if smoke.is_some() {
+            "smoke (partial install)"
+        } else {
+            "full install"
+        },
+        gachahub_core::mover::free_space(&std::env::temp_dir()).unwrap_or(0) as f64 / 1e9
+    );
     let last: Arc<Mutex<Option<gachahub_core::install::InstallJob>>> = Arc::new(Mutex::new(None));
     let sink: EventSink = {
         let last = last.clone();
@@ -122,6 +139,12 @@ async fn game_linux_e2e() {
     let prefix = std::env::temp_dir().join(format!("e2e-prefix-{game}"));
     let mut env = HashMap::new();
     env.insert("PROTON_USE_WINED3D".to_string(), "1".to_string());
+    if let Some(e) = &edition {
+        env.insert(
+            "GAMEID".to_string(),
+            gachahub_core::games::umu_id(&game, Some(e)),
+        );
+    }
     env.insert("PROTON_LOG".to_string(), "1".to_string());
     env.insert("PROTON_LOG_DIR".to_string(), "/tmp/e2e-logs".to_string());
     let _ = std::fs::create_dir_all("/tmp/e2e-logs");
@@ -150,6 +173,24 @@ async fn game_linux_e2e() {
             child.try_wait().ok().flatten().map(|s| s.code())
         );
         screenshot(&format!("{game}-{secs}s"));
+        // windows the game opened (name, size)
+        if let Ok(o) = Command::new("xwininfo").args(["-root", "-tree"]).output() {
+            let t = String::from_utf8_lossy(&o.stdout);
+            let wins: Vec<&str> = t
+                .lines()
+                .filter(|l| {
+                    l.contains('"') && !l.contains("has no name") && !l.contains("(has no name)")
+                })
+                .take(8)
+                .collect();
+            println!(
+                "STEP windows after {secs}s: {}",
+                wins.iter()
+                    .map(|l| l.trim())
+                    .collect::<Vec<_>>()
+                    .join(" | ")
+            );
+        }
     }
     let _ = child.kill();
     let _ = Command::new("pkill").args(["-f", &exe_name]).status();
