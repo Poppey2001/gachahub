@@ -84,14 +84,30 @@ async fn game_linux_e2e() {
             }
         })
     };
+    let opts = DownloadOptions {
+        max_bytes: smoke,
+        edition: edition.clone(),
+        ..DownloadOptions::default()
+    };
     let job = download_manager::start(
-        sink,
+        sink.clone(),
         game.clone(),
         dir.to_string_lossy().into_owned(),
-        DownloadOptions::default(),
+        opts,
     )
     .await
     .expect("start download");
+    // never fill the machine: a full install needs its size (plus a margin) free
+    let free = gachahub_core::mover::free_space(&std::env::temp_dir()).unwrap_or(u64::MAX);
+    let needs = if smoke.is_some() { smoke.unwrap() } else { job.total_bytes + job.total_bytes / 8 };
+    if needs > free {
+        let _ = download_manager::cancel(&sink, &job.id);
+        panic!(
+            "NOT ENOUGH DISK on this machine: needs {:.0} GB, free {:.0} GB",
+            needs as f64 / 1e9,
+            free as f64 / 1e9
+        );
+    }
     println!(
         "STEP download started: {} {:?} total {:.1} GB",
         job.game_id,

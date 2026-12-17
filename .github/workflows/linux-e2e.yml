@@ -47,10 +47,11 @@ jobs:
           df -h / /mnt
       - uses: dtolnay/rust-toolchain@stable
       - name: Install dependencies
-        run: sudo apt-get update && sudo apt-get install -y libudev-dev xvfb imagemagick x11-utils mesa-vulkan-drivers libgl1-mesa-dri
+        run: sudo apt-get update && sudo apt-get install -y libudev-dev xvfb imagemagick x11-utils mesa-vulkan-drivers libgl1-mesa-dri ffmpeg gstreamer1.0-libav gstreamer1.0-plugins-good gstreamer1.0-plugins-bad
       - uses: Swatinem/rust-cache@v2
       - name: Download, install and start the game
         env:
+          GITHUB_TOKEN: ${{ github.token }}
           GAME: ${{ matrix.game }}
           SMOKE_GB: ${{ matrix.smoke }}
           EDITION: ${{ matrix.edition }}

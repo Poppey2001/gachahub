@@ -58,16 +58,17 @@ pub fn pick_asset(release: &serde_json::Value) -> Option<(String, String)> {
         .find(|(name, _)| name.ends_with("zipapp.tar"))
 }
 
-/// Download and unpack the latest umu-launcher zipapp. Returns the `umu-run` path.
-pub async fn install() -> Result<PathBuf, String> {
-    let dir = managed_dir().ok_or("home directory not found")?;
-    let client = reqwest::Client::builder()
-        .user_agent(crate::USER_AGENT)
-        .build()
-        .map_err(|e| e.to_string())?;
-    let release: serde_json::Value = client
+/// Asset via the GitHub API (optional `GITHUB_TOKEN` lifts the rate limit).
+async fn api_asset(client: &reqwest::Client) -> Result<(String, String), String> {
+    let mut req = client
         .get(RELEASES)
-        .header("Accept", "application/vnd.github+json")
+        .header("Accept", "application/vnd.github+json");
+    if let Ok(t) = std::env::var("GITHUB_TOKEN") {
+        if !t.is_empty() {
+            req = req.bearer_auth(t);
+        }
+    }
+    let release: serde_json::Value = req
         .send()
         .await
         .and_then(|r| r.error_for_status())
@@ -75,8 +76,67 @@ pub async fn install() -> Result<PathBuf, String> {
         .json()
         .await
         .map_err(|e| format!("umu-launcher releases: {e}"))?;
-    let (name, url) =
-        pick_asset(&release).ok_or("umu-launcher: no zipapp in the latest release")?;
+    pick_asset(&release).ok_or_else(|| "umu-launcher: no zipapp in the latest release".into())
+}
+
+/// Fallback without API rate limit: release page redirect + asset list HTML.
+async fn web_asset(client: &reqwest::Client) -> Result<(String, String), String> {
+    let base = "https://github.com/Open-Wine-Components/umu-launcher/releases";
+    let resp = client
+        .get(format!("{base}/latest"))
+        .send()
+        .await
+        .and_then(|r| r.error_for_status())
+        .map_err(|e| format!("umu-launcher web: {e}"))?;
+    let tag = resp
+        .url()
+        .path()
+        .rsplit('/')
+        .next()
+        .unwrap_or_default()
+        .to_string();
+    if tag.is_empty() || tag == "latest" {
+        return Err("umu-launcher web: no tag".into());
+    }
+    let html = client
+        .get(format!("{base}/expanded_assets/{tag}"))
+        .send()
+        .await
+        .and_then(|r| r.error_for_status())
+        .map_err(|e| format!("umu-launcher assets: {e}"))?
+        .text()
+        .await
+        .map_err(|e| e.to_string())?;
+    pick_asset_html(&html).ok_or_else(|| "umu-launcher: no zipapp on release page".into())
+}
+
+/// Zipapp link inside the `expanded_assets` HTML.
+pub fn pick_asset_html(html: &str) -> Option<(String, String)> {
+    let end = html.find("zipapp.tar")? + "zipapp.tar".len();
+    let start = html[..end].rfind("href=\"")? + 6;
+    let path = &html[start..end];
+    let name = path.rsplit('/').next()?.to_string();
+    let url = if path.starts_with('/') {
+        format!("https://github.com{path}")
+    } else {
+        path.to_string()
+    };
+    Some((name, url))
+}
+
+/// Download and unpack the latest umu-launcher zipapp. Returns the `umu-run` path.
+pub async fn install() -> Result<PathBuf, String> {
+    let dir = managed_dir().ok_or("home directory not found")?;
+    let client = reqwest::Client::builder()
+        .user_agent(crate::USER_AGENT)
+        .build()
+        .map_err(|e| e.to_string())?;
+    let (name, url) = match api_asset(&client).await {
+        Ok(v) => v,
+        Err(api_err) => web_asset(&client)
+            .await
+            .map_err(|e| format!("{api_err}; {e}"))?,
+    };
     let bytes = client
         .get(&url)
         .send()
@@ -205,6 +265,10 @@ mod tests {
         )
         .unwrap();
         assert_eq!(super::pick_asset(&rel).unwrap().1, "https://x/b");
+        let html = r#"<a href="/O/u/releases/download/1.4.0/umu-launcher-1.4.0-zipapp.tar" rel="nofollow">"#;
+        let (n, u) = super::pick_asset_html(html).unwrap();
+        assert_eq!(n, "umu-launcher-1.4.0-zipapp.tar");
+        assert_eq!(u, "https://github.com/O/u/releases/download/1.4.0/umu-launcher-1.4.0-zipapp.tar");
         assert!(super::os_release_is_steamos(
             "NAME=\"SteamOS\"\nID=steamos\nID_LIKE=arch\n"
         ));
