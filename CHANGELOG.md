@@ -1,3 +1,19 @@
+# GachaHub v0.22.0 (in Arbeit)
+
+## Alle Spiele direkt herunterladbar – und unter Linux ohne Einstellen startbar
+- **Neu direkt herunterladen:** Punishing: Gray Raven (Kuro, wie Wuthering Waves), **Neverness to Everness** und
+  **Tower of Fantasy** (Perfect World Patcher: verschlüsselte Dateiliste, Dateien als Ausschnitte großer
+  Pak-Dateien per HTTP-Range), **Reverse: 1999** (Bluepoch-Update-Dienst, 7z-Archive, Diff-Updates).
+  Alle live gegen die echten Server geprüft (Dateiliste, Beispieldateien mit Prüfsumme, Range-Antworten).
+- **Blue Archive & Limbus Company** gibt es am PC nur bei Steam: „Über Steam installieren“ ermittelt jetzt die
+  Steam-App-ID aus dem Store und öffnet direkt Steams Installationsdialog (`steam://install/<id>`).
+- **Fehler behoben:** Steam-Namen werden exakt verglichen – „Arknights“ wurde bisher auch „Arknights: Endfield“
+  zugeordnet (Suche und lokale Erkennung).
+- **Linux:** 7-Zip wird bei Bedarf automatisch geladen (Linux: aktuelle Version von 7-zip.org, Windows: `7zr.exe`);
+  beim allerersten Spielstart weist eine Meldung darauf hin, dass Proton einmalig geladen wird.
+- Der Button „Dateien prüfen“ erscheint nur bei Spielen, die ihn unterstützen (nicht Endfield, Reverse: 1999).
+- Neue CI-Prüfung „Linux game test“: lädt ein Spiel mit GachaHubs Downloader und startet es unter Proton.
+
 # GachaHub v0.21.2 — Silver Palace auf dem Steam Deck
 
 ## Behoben
