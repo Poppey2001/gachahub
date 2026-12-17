@@ -2175,4 +2175,126 @@ mod tests {
         assert_eq!(std::fs::read(root.join("Client/sub/c.pak")).unwrap(), c);
         let _ = std::fs::remove_dir_all(&root);
     }
+
+    /// Real data through the real downloader: about 30 small pak entries (HTTP Range)
+    /// plus a few whole files of the game, then a verify pass after damaging one.
+    async fn live_pak_game(game: &str) {
+        let client = http_client(Some(Duration::from_secs(60))).unwrap();
+        let build = crate::pwpatcher::fetch_build(&client, game).await.unwrap();
+        let mut ranged: Vec<_> = build
+            .files
+            .iter()
+            .filter(|f| f.range.is_some() && f.size > 0 && f.size < 8_000_000)
+            .cloned()
+            .collect();
+        ranged.sort_by_key(|f| f.size);
+        let step = (ranged.len() / 30).max(1);
+        let mut pick: Vec<_> = ranged.into_iter().step_by(step).take(30).collect();
+        let mut whole: Vec<_> = build
+            .files
+            .iter()
+            .filter(|f| f.range.is_none() && f.size > 0 && f.size < 8_000_000)
+            .cloned()
+            .collect();
+        whole.sort_by_key(|f| f.size);
+        pick.extend(whole.into_iter().take(3));
+        assert!(pick.len() >= 10, "enough sample files");
+        let total: u64 = pick.iter().map(|f| f.size).sum();
+        println!(
+            "LIVE {game} downloader: {} files ({} ranged), {:.1} MB",
+            pick.len(),
+            pick.iter().filter(|f| f.range.is_some()).count(),
+            total as f64 / 1e6
+        );
+        let root = std::env::temp_dir().join(format!("gachahub-live-{game}-{}", Uuid::new_v4()));
+        std::fs::create_dir_all(&root).unwrap();
+        let mut opts = DownloadOptions::default();
+        run_files(&tracker(), &pick, &root, &opts).await.unwrap();
+        for f in &pick {
+            let data = std::fs::read(root.join(&f.dest)).unwrap();
+            assert_eq!(format!("{:x}", md5::compute(&data)), f.md5, "{}", f.dest);
+        }
+        // damage one ranged file, the verify pass fetches just that slice again
+        let victim = pick.iter().find(|f| f.range.is_some()).unwrap();
+        let path = root.join(&victim.dest);
+        let mut bad = std::fs::read(&path).unwrap();
+        bad[0] ^= 0xff;
+        std::fs::write(&path, bad).unwrap();
+        opts.kind = JobKind::Verify;
+        run_files(&tracker(), &pick, &root, &opts).await.unwrap();
+        let fixed = std::fs::read(&path).unwrap();
+        assert_eq!(format!("{:x}", md5::compute(&fixed)), victim.md5);
+        println!(
+            "LIVE {game} downloader: all {} files verified, repair OK",
+            pick.len()
+        );
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    #[ignore]
+    async fn live_nte_pak_download() {
+        live_pak_game("nte").await;
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    #[ignore]
+    async fn live_tof_pak_download() {
+        live_pak_game("tof").await;
+    }
+
+    /// Reverse: 1999: the smallest real archive through `run_direct` and 7-Zip
+    /// (a system one, or the official build GachaHub downloads by itself).
+    #[tokio::test(flavor = "multi_thread")]
+    #[ignore]
+    async fn live_reverse1999_archive_download() {
+        let client = http_client(Some(Duration::from_secs(60))).unwrap();
+        let plan = crate::bluepoch::fetch_plan(&client, None)
+            .await
+            .unwrap()
+            .expect("full package");
+        let smallest = plan.packages.iter().min_by_key(|p| p.size).unwrap().clone();
+        println!(
+            "LIVE reverse1999 downloader: {} archives; smallest {} ({:.0} MB)",
+            plan.packages.len(),
+            smallest.destination,
+            smallest.size as f64 / 1e6
+        );
+        let one = ProviderDownloadPlan {
+            game_id: "reverse1999".into(),
+            provider: "bluepoch".into(),
+            version: plan.version.clone(),
+            mode: "full-7z".into(),
+            total_bytes: smallest.size,
+            packages: vec![smallest.clone()],
+            resource_list_url: None,
+            notes: Vec::new(),
+        };
+        let root = std::env::temp_dir().join(format!("gachahub-live-r1999-{}", Uuid::new_v4()));
+        std::fs::create_dir_all(&root).unwrap();
+        run_direct(&tracker(), &one, &root).await.unwrap();
+        let mut files = 0u64;
+        let mut bytes = 0u64;
+        let mut stack = vec![root.clone()];
+        while let Some(d) = stack.pop() {
+            for e in std::fs::read_dir(&d).unwrap().flatten() {
+                let m = e.metadata().unwrap();
+                if m.is_dir() {
+                    stack.push(e.path());
+                } else {
+                    files += 1;
+                    bytes += m.len();
+                }
+            }
+        }
+        println!(
+            "LIVE reverse1999 downloader: extracted {files} files, {:.0} MB",
+            bytes as f64 / 1e6
+        );
+        assert!(
+            files > 0 && bytes > smallest.size / 2,
+            "archive content extracted"
+        );
+        let _ = std::fs::remove_dir_all(&root);
+    }
 }

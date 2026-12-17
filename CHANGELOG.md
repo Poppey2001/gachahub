@@ -12,6 +12,10 @@
 - **Linux:** 7-Zip wird bei Bedarf automatisch geladen (Linux: aktuelle Version von 7-zip.org, Windows: `7zr.exe`);
   beim allerersten Spielstart weist eine Meldung darauf hin, dass Proton einmalig geladen wird.
 - Der Button „Dateien prüfen“ erscheint nur bei Spielen, die ihn unterstützen (nicht Endfield, Reverse: 1999).
+- **Genshin unter Linux:** Der Import legt keinen festen Proton-Ordner mehr als Runner fest (Runtime bleibt
+  „Automatisch“, umu verwaltet Proton) – ein später gelöschter Runner ließ SPIELEN sonst scheitern.
+- Das Installationsfenster zeigt den echten Platzbedarf pro Spiel (gemessene Größen, bei Endfield/Reverse: 1999 inkl.
+  Archiv-Spitze) statt pauschal 30 GB.
 - Neue CI-Prüfung „Linux game test“: lädt ein Spiel mit GachaHubs Downloader und startet es unter Proton.
 
 # GachaHub v0.21.2 — Silver Palace auf dem Steam Deck

@@ -50,6 +50,10 @@ pub struct Game {
     /// e.g. `umu-genshin`; `umu-default` when unset.
     #[serde(default)]
     pub umu_id: Option<String>,
+    /// Free space needed while installing (GB, measured sizes plus a margin; the
+    /// peak, e.g. archive + extracted game). `None` = no measured value.
+    #[serde(default)]
+    pub install_size_gb: Option<u32>,
     /// Official website (source of the official icon, fetched at runtime).
     #[serde(default)]
     pub website: Option<String>,

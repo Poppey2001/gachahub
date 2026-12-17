@@ -13,6 +13,7 @@ on:
       - "crates/gachahub-core/src/hypergryph.rs"
       - "crates/gachahub-core/src/pwpatcher.rs"
       - "crates/gachahub-core/src/bluepoch.rs"
+      - "crates/gachahub-core/src/download_manager.rs"
       - "crates/gachahub-core/src/steam.rs"
       - "crates/gachahub-core/src/umu.rs"
       - "crates/gachahub-core/src/seasun.rs"

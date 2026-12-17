@@ -152,15 +152,24 @@ impl GachaHubApp {
                         .color(theme::MUTED),
                 );
                 if let Some(f) = d.free {
-                    if f < 30_000_000_000 {
-                        ui.label(
-                            RichText::new(tr(
+                    let need_gb = game.install_size_gb.unwrap_or(30) as u64;
+                    if f < need_gb * 1_000_000_000 {
+                        let text = if game.install_size_gb.is_some() {
+                            format!(
+                                "{} {need_gb} GB.",
+                                tr(
+                                    "⚠ Zu wenig Platz – dieses Spiel braucht beim Installieren etwa",
+                                    "⚠ Not enough space – this game needs about",
+                                )
+                            )
+                        } else {
+                            tr(
                                 "⚠ Wenig Platz – die meisten Gacha-Spiele brauchen 30–100 GB.",
                                 "⚠ Low space – most gacha games need 30–100 GB.",
-                            ))
-                            .font(theme::font(11.5))
-                            .color(theme::WARN),
-                        );
+                            )
+                            .to_string()
+                        };
+                        ui.label(RichText::new(text).font(theme::font(11.5)).color(theme::WARN));
                     }
                 }
                 ui.add_space(8.0);

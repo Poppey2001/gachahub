@@ -32,7 +32,8 @@
     "steamNames": [
       "Arknights"
     ],
-    "website": "https://www.arknights.global/"
+    "website": "https://www.arknights.global/",
+    "installSizeGb": 5
   },
   {
     "id": "endfield",
@@ -68,7 +69,8 @@
       "Arknights: Endfield"
     ],
     "website": "https://endfield.gryphline.com/en-us",
-    "umuId": "umu-endfield"
+    "umuId": "umu-endfield",
+    "installSizeGb": 135
   },
   {
     "id": "genshin",
@@ -199,7 +201,8 @@
       "Wuthering Waves"
     ],
     "website": "https://wutheringwaves.kurogames.com/en/main",
-    "umuId": "umu-3513350"
+    "umuId": "umu-3513350",
+    "installSizeGb": 95
   },
   {
     "id": "gfl2",
@@ -279,7 +282,8 @@
         "umuId": "0"
       }
     ],
-    "website": "https://gf2exilium.sunborngame.com/"
+    "website": "https://gf2exilium.sunborngame.com/",
+    "installSizeGb": 85
   },
   {
     "id": "nte",
@@ -314,7 +318,8 @@
     "steamNames": [
       "Neverness to Everness"
     ],
-    "website": "https://nte.perfectworld.com/en/"
+    "website": "https://nte.perfectworld.com/en/",
+    "installSizeGb": 90
   },
   {
     "id": "hi3",
@@ -447,7 +452,8 @@
     "steamNames": [
       "Punishing: Gray Raven"
     ],
-    "website": "https://pgr.kurogame.net/"
+    "website": "https://pgr.kurogame.net/",
+    "installSizeGb": 75
   },
   {
     "id": "snowbreak",
@@ -483,7 +489,8 @@
       "Snowbreak: Containment Zone"
     ],
     "website": "https://snowbreak.amazingseasun.com/",
-    "appStoreName": "Snowbreak"
+    "appStoreName": "Snowbreak",
+    "installSizeGb": 60
   },
   {
     "id": "reverse1999",
@@ -518,7 +525,8 @@
     "steamNames": [
       "Reverse: 1999"
     ],
-    "website": "https://re1999.bluepoch.com/en/"
+    "website": "https://re1999.bluepoch.com/en/",
+    "installSizeGb": 65
   },
   {
     "id": "tof",
@@ -553,7 +561,8 @@
     "steamNames": [
       "Tower of Fantasy"
     ],
-    "website": "https://toweroffantasy-global.com/"
+    "website": "https://toweroffantasy-global.com/",
+    "installSizeGb": 135
   },
   {
     "id": "silverpalace",
