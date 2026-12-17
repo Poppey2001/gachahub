@@ -1,4 +1,4 @@
-# GachaHub v0.21.0 (in Arbeit)
+# GachaHub v0.21.0 — Silver Palace, Snowbreak-Download & Steam Deck out of the box
 
 ## Steam Deck: einfacher installieren, mehr läuft von selbst
 - **`GachaHub-Installer.desktop`** auf der Release-Seite: im Desktop-Modus doppelklicken – installiert
