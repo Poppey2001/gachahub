@@ -21,6 +21,15 @@ if command -v apt-get >/dev/null; then
   sudo apt-get update -qq && sudo apt-get install -y util-linux e2fsprogs parted python3 curl tar gzip libudev1 xvfb x11-utils \
     mesa-vulkan-drivers libgl1-mesa-dri ffmpeg gstreamer1.0-libav gstreamer1.0-plugins-good gstreamer1.0-plugins-bad \
     libgtk-3-0 libxkbcommon-x11-0 || echo "(apt teilweise fehlgeschlagen, ich versuche trotzdem weiter)"
+elif command -v dnf >/dev/null; then
+  # Fedora: Grundpakete; H.264-Codecs gibt es nur ueber RPM Fusion (fuer GFL2 u.a. noetig)
+  sudo dnf install -y util-linux e2fsprogs parted python3 curl tar gzip systemd-libs xorg-x11-server-Xvfb \
+    xorg-x11-utils ImageMagick mesa-vulkan-drivers mesa-dri-drivers vulkan-loader gtk3 libxkbcommon-x11 \
+    gstreamer1-plugins-good gstreamer1-plugins-bad-free || echo "(dnf teilweise fehlgeschlagen, ich versuche trotzdem weiter)"
+  if ! rpm -q rpmfusion-free-release >/dev/null 2>&1; then
+    sudo dnf install -y "https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm" || true
+  fi
+  sudo dnf install -y --allowerasing ffmpeg gstreamer1-plugin-libav || echo "(Codecs nicht installiert: GFL2 kann sich beenden)"
 elif command -v pacman >/dev/null; then
   sudo pacman -S --needed --noconfirm util-linux e2fsprogs parted python curl tar xorg-server-xvfb xorg-xwininfo vulkan-icd-loader \
     mesa ffmpeg gst-libav gst-plugins-good gst-plugins-bad gtk3 libxkbcommon-x11 || true
