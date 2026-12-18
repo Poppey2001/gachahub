@@ -65,14 +65,26 @@ Alternativ im Terminal: `curl -fsSL https://raw.githubusercontent.com/Poppey2001
 - trägt **neu installierte Spiele automatisch in Steam** ein (abschaltbar unter Einstellungen → Steam & Steam Deck);
 - Spiele starten im Gaming-Modus direkt (`gachahub --launch <spiel>`), Spielzeit wird gezählt.
 
-| Spiel | Weg unter Linux / auf dem Deck | Stand |
+Gemessener Stand (Fedora 45 VM ohne GPU, UMU-Proton 11, als normaler Benutzer; jeweils volle Installation
+mit GachaHubs Downloader, Start per umu, 90 s beobachtet; Version v0.22.0-pre.69). Das sagt nur, ob der Prozess
+stabil läuft – nicht, ob man das Spiel spielen kann:
+
+| Spiel | Download | Ergebnis auf Linux (90 s) |
 |---|---|---|
-| Genshin, ZZZ, Wuthering Waves, Endfield | Direkt-Download + umu mit Proton-Fixes | laut Community spielbar |
-| Star Rail, HI3, Arknights, PGR, Snowbreak, Reverse: 1999, Tower of Fantasy, GFL2 (Darkwinter) | Direkt-Download + umu | laut Community meist spielbar |
-| GFL2 (Haoplay) | Direkt-Download + umu-ID 0 + WebView2 | Anmeldefenster laut Community ok, mehr ungetestet |
-| Blue Archive, Limbus Company | Steam (Proton von Steam) | wie die Steam-Version |
-| Silver Palace | offizieller Launcher (entpackt) + WebView2 | Launcher öffnet sich unter Proton (CI-Test), Spiel ungetestet |
-| NTE | Direkt-Download, aber Anti-Cheat | Download ja – ob es unter Proton startet, ist unsicher |
+| Genshin Impact | ok (162 GB) | **läuft** |
+| Zenless Zone Zero | ok (69 GB) | **läuft** |
+| Arknights | ok (6 GB) | **läuft** |
+| Tower of Fantasy | ok (131 GB) | **läuft** |
+| GFL2 | ok (80 GB) | beendet sich nach ~30 s: Proton findet kein H.264 (Fedora braucht `compat-ffmpeg4`) |
+| Star Rail, Honkai Impact 3rd | ok | beenden sich: Anti-Cheat-Treiber `HoYoKProtect.sys` lädt unter Wine nicht |
+| Wuthering Waves, Endfield | ok | beenden sich nach 30–60 s (Anti-Cheat-Kerneltreiber, u. a. `KeBugCheckEx`) |
+| NTE, PGR, Reverse: 1999 | ok | beenden sich innerhalb von 30 s mit Exit-Code 222, Ursache noch ungeklärt |
+| Snowbreak | Abbruch bei 92 % (eine Datei liefert HTTP 403) | ungetestet |
+| Blue Archive, Limbus Company | über Steam | wie die Steam-Version |
+| Silver Palace | offizieller Launcher (entpackt) + WebView2 | Launcher öffnet sich unter Proton (CI), Spiel ungetestet |
+
+Alle Spiele ohne eigene Einstellungen: GachaHub nutzt umu mit automatischer Proton-Wahl, die Spielstarts oben
+brauchten keine manuelle Konfiguration. Selbst testen: `scripts/linux-selftest.sh`.
 
 Spiele laufen über Proton mit **umu-launcher**. Auf CachyOS werden vorhandene Pakete
 (`umu-launcher`, `proton-cachyos`) genutzt.
