@@ -340,5 +340,26 @@ mod live {
         for l in bad.iter().take(30) {
             println!("LIVE snowbreak BAD: {l}");
         }
+        // probe alternative locations for the refused files
+        for f in b.files.iter().filter(|f| bad.iter().any(|l| l.starts_with(&f.dest))) {
+            let md5 = &f.md5;
+            let root = f.url.rsplit_once('/').map(|x| x.0).unwrap_or("").to_string();
+            let parent = root.rsplit_once('/').map(|x| x.0).unwrap_or("").to_string();
+            let name = f.dest.rsplit('/').next().unwrap_or("");
+            for u in [
+                format!("{root}/{}", md5.to_ascii_uppercase()),
+                format!("{parent}/{md5}"),
+                format!("{root}/{md5}.pak"),
+                format!("{root}/{name}"),
+                format!("{parent}/{name}"),
+                format!("{}{md5}", super::base_of("c34e2650e07e397c7e55e46b3266572c")),
+            ] {
+                let r = client.get(&u).header("Range", "bytes=0-0").send().await;
+                println!(
+                    "LIVE snowbreak PROBE {u} -> {}",
+                    r.map(|r| r.status().to_string()).unwrap_or_else(|e| e.to_string())
+                );
+            }
+        }
     }
 }
