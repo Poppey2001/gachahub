@@ -1143,6 +1143,15 @@ async fn run_gf2(
 
 /// Only patch paks (`…/Patch_*.pak`) may be skipped when the CDN refuses them; the
 /// game exe and the base build must always arrive.
+/// HTTP status carried by an error produced in `download_range` (`HTTP 404 Not Found for …`).
+fn http_status(e: &str) -> Option<u16> {
+    e.strip_prefix("HTTP ")?
+        .split(|c: char| !c.is_ascii_digit())
+        .next()?
+        .parse()
+        .ok()
+}
+
 pub(crate) fn refusable(dest: &str) -> bool {
     let name = dest.rsplit('/').next().unwrap_or(dest);
     name.starts_with("Patch_") && name.ends_with(".pak")
@@ -1210,23 +1219,29 @@ async fn plain_file(
                 }
                 failures += 1;
                 // CDNs answer 403/429/5xx while throttling: be patient with those
-                let throttled = ["403", "429", "500", "502", "503", "504"]
-                    .iter()
-                    .any(|c| e.contains(c));
+                let status = http_status(&e);
+                let throttled = matches!(status, Some(403 | 429 | 500 | 502 | 503 | 504));
                 let limit = if throttled { 12 } else { MAX_RETRIES + 3 };
                 // a 404 never gets better: do not wait through all retries
-                let not_found = e.contains("(404 Not Found)");
+                let not_found = status == Some(404);
                 if failures >= limit || not_found {
-                    // The CDN lists this optional patch file but refuses it for good and
-                    // nothing of it arrived: skip it instead of failing the whole install.
-                    if current == 0 && refusable(&file.dest) && (not_found || e.contains("(403 Forbidden)")) {
+                    // The CDN lists this optional patch file but refuses it for good: skip it
+                    // instead of failing the whole install. A 404 is final; a 403 counts only
+                    // when every retry got it and no byte ever arrived (else it is throttling).
+                    if refusable(&file.dest) && (not_found || (status == Some(403) && current == 0)) {
+                        let _ = fs::remove_file(&part).await;
                         if let Ok(mut r) = tracker.refused.lock() {
                             r.push(file.dest.clone());
                         }
-                        tracker.add(file.size);
+                        tracker.add(file.size.saturating_sub(current));
                         return Ok(());
                     }
-                    return Err(format!("download of {} failed: {e}", file.dest));
+                    let hint = if matches!(status, Some(403 | 404)) {
+                        " (not an optional Patch_*.pak file, so it cannot be skipped)"
+                    } else {
+                        ""
+                    };
+                    return Err(format!("download of {} failed: {e}{hint}", file.dest));
                 }
                 let wait = if throttled {
                     (5_000 * failures as u64).min(60_000)
@@ -1444,7 +1459,10 @@ async fn download_range(
         let _ = fs::remove_file(part).await;
         return Ok(false);
     }
-    response = response.error_for_status().map_err(|e| e.to_string())?;
+    let status = response.status();
+    if status.is_client_error() || status.is_server_error() {
+        return Err(format!("HTTP {status} for {url}"));
+    }
     let mut file = OpenOptions::new()
         .create(true)
         .append(*current > 0)

@@ -341,7 +341,12 @@ mod live {
             println!("LIVE snowbreak BAD: {l}");
         }
         // GachaHub only skips refused `Patch_*.pak` files: any other refused file must fail this test
-        for f in b.files.iter().filter(|f| bad.iter().any(|l| l.starts_with(&f.dest))) {
+        let refused: Vec<_> = b
+            .files
+            .iter()
+            .filter(|f| bad.iter().any(|l| l.starts_with(&format!("{} -> ", f.dest))))
+            .collect();
+        for f in &refused {
             assert!(
                 crate::download_manager::refusable(&f.dest),
                 "refused file that GachaHub cannot skip: {}",
@@ -349,7 +354,7 @@ mod live {
             );
         }
         // probe alternative locations for the refused files
-        for f in b.files.iter().filter(|f| bad.iter().any(|l| l.starts_with(&f.dest))) {
+        for f in &refused {
             let md5 = &f.md5;
             let root = f.url.rsplit_once('/').map(|x| x.0).unwrap_or("").to_string();
             let parent = root.rsplit_once('/').map(|x| x.0).unwrap_or("").to_string();

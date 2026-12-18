@@ -90,6 +90,7 @@ pub fn selftest(game_id: &str, folder: Option<&str>) -> Result<String, String> {
         )
     }));
     // set before the runtime starts its worker threads (set_var is not thread-safe)
+    let _ = std::fs::create_dir_all(&dir);
     unsafe { std::env::set_var("GACHAHUB_LAUNCH_LOG", dir.join("umu-output.txt")) };
     let rt = tokio::runtime::Builder::new_multi_thread()
         .enable_all()
@@ -153,6 +154,7 @@ pub fn selftest(game_id: &str, folder: Option<&str>) -> Result<String, String> {
                 }
                 if c.try_wait().ok().flatten().is_none() {
                     let _ = c.kill();
+                    let _ = c.wait();
                     say("WebView2-Installer nach 900 s abgebrochen".into());
                 }
                 let ok = gachahub_core::webview2::installed(&prefix);
