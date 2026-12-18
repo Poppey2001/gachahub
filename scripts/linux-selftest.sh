@@ -34,6 +34,8 @@ elif command -v dnf >/dev/null; then
   if ! rpm -q rpmfusion-free-release >/dev/null 2>&1; then
     sudo dnf install -y "https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm" || true
   fi
+  # Protons eingebautes gst-libav braucht FFmpeg 4 (libavfilter.so.7), Fedora hat nur neuere
+  sudo dnf install -y compat-ffmpeg4 || echo "(compat-ffmpeg4 fehlt: GFL2-Videos gehen evtl. nicht)"
   sudo dnf install -y --allowerasing ffmpeg gstreamer1-plugin-libav || echo "(Codecs nicht installiert: GFL2 kann sich beenden)"
 elif command -v pacman >/dev/null; then
   sudo pacman -S --needed --noconfirm util-linux e2fsprogs parted python curl tar xorg-server-xvfb xorg-xwininfo vulkan-icd-loader \

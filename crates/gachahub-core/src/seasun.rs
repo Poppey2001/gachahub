@@ -306,4 +306,39 @@ mod live {
             body.len()
         );
     }
+    /// Which files of the manifest does the CDN refuse? (one 403 stopped a full install at 92 %)
+    #[tokio::test]
+    #[ignore]
+    async fn live_snowbreak_all_files_reachable() {
+        use futures::stream::{self, StreamExt};
+        let client = reqwest::Client::builder()
+            .user_agent(crate::USER_AGENT)
+            .build()
+            .unwrap();
+        let b = super::fetch_build(&client).await.unwrap();
+        let bad: Vec<String> = stream::iter(b.files.iter().filter(|f| f.size > 0).cloned())
+            .map(|f| {
+                let client = client.clone();
+                async move {
+                    let r = client
+                        .get(&f.url)
+                        .header("Range", "bytes=0-0")
+                        .send()
+                        .await;
+                    match r {
+                        Ok(r) if r.status().is_success() => None,
+                        Ok(r) => Some(format!("{} -> HTTP {} ({} bytes)", f.dest, r.status(), f.size)),
+                        Err(e) => Some(format!("{} -> {e}", f.dest)),
+                    }
+                }
+            })
+            .buffer_unordered(16)
+            .filter_map(|x| async move { x })
+            .collect()
+            .await;
+        println!("LIVE snowbreak: {} of {} files unreachable", bad.len(), b.files.len());
+        for l in bad.iter().take(30) {
+            println!("LIVE snowbreak BAD: {l}");
+        }
+    }
 }
