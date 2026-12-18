@@ -16,6 +16,11 @@ GAMES=("$@")
 [ ${#GAMES[@]} -eq 0 ] && GAMES=(all)
 [ "${GAMES[0]}" = all ] && GAMES=(gfl2 wuwa genshin hsr pgr tof nte endfield reverse1999 snowbreak arknights zzz hi3)
 say() { printf '\n== %s\n' "$*"; }
+if [ "$(id -u)" = 0 ] && [ "${ALLOW_ROOT:-0}" != 1 ]; then
+  echo "Bitte NICHT als root starten (Proton/umu laufen als root oft nicht, alle Spiele enden dann mit Code 1)."
+  echo "Starte als normaler Benutzer; sudo wird bei Bedarf selbst gefragt. (Trotzdem als root: ALLOW_ROOT=1)"
+  exit 1
+fi
 say "1/4 Abhaengigkeiten"
 if command -v apt-get >/dev/null; then
   sudo apt-get update -qq && sudo apt-get install -y util-linux e2fsprogs parted python3 curl tar gzip libudev1 xvfb x11-utils \
@@ -112,6 +117,14 @@ REPORT="$WORK/ergebnis.txt"
 # Mit Desktop-Anzeige direkt starten, sonst virtuelle Anzeige (xvfb)
 RUN=("$BIN")
 [ -z "${DISPLAY:-}" ] && RUN=(xvfb-run -a -s "-screen 0 1280x800x24" "$BIN")
+# Vorab-Test: startet umu/Proton ohne Spiel und schreibt die Ausgabe in den Bericht
+UMU="$HOME/.local/share/gachahub/tools/umu/umu/umu-run"
+if [ -x "$UMU" ]; then
+  say "Vorab-Test umu/Proton (wineboot)"
+  { echo; echo "##### umu-Vorabtest (Benutzer: $(id -un), DISPLAY=${DISPLAY:-leer})"
+    GAMEID=0 PROTONPATH=GE-Proton PROTON_USE_WINED3D=1 timeout 600 "${RUN[@]:0:0}" "$UMU" wineboot -u 2>&1 | tail -40 | cut -c1-240
+    echo "Exit: ${PIPESTATUS[0]}"; } | tee -a "$REPORT"
+fi
 for g in "${GAMES[@]}"; do
   say "Test: $g"
   d="$WORK/games/$g"; mkdir -p "$d"

@@ -1174,16 +1174,32 @@ async fn plain_file(
     tracker.add(current);
     loop {
         control.wait_if_paused().await?;
+        let before = current;
         match download_range(client, tracker, &file.url, &part, &mut current, file.range).await {
             Ok(true) => break,
             Ok(false) => continue,
             Err(e) if e == CANCELLED => return Err(e),
             Err(e) => {
+                // a connection that dropped after receiving data is not a failed attempt:
+                // resume from where it stopped (big pak files break mid-stream now and then)
+                if current > before {
+                    failures = 0;
+                }
                 failures += 1;
-                if failures >= MAX_RETRIES {
+                // CDNs answer 403/429/5xx while throttling: be patient with those
+                let throttled = ["403", "429", "500", "502", "503", "504"]
+                    .iter()
+                    .any(|c| e.contains(c));
+                let limit = if throttled { 12 } else { MAX_RETRIES + 3 };
+                if failures >= limit {
                     return Err(format!("download of {} failed: {e}", file.dest));
                 }
-                sleep(Duration::from_millis(1000 * 2u64.pow(failures))).await;
+                let wait = if throttled {
+                    (5_000 * failures as u64).min(60_000)
+                } else {
+                    (1_000 * 2u64.pow(failures.min(5))).min(30_000)
+                };
+                sleep(Duration::from_millis(wait)).await;
             }
         }
     }
