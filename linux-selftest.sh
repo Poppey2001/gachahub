@@ -90,7 +90,11 @@ choose_drive() {
   fi
 }
 [ -z "${WORK:-}" ] && choose_drive
-mkdir -p "$WORK" 2>/dev/null || sudo mkdir -p "$WORK" && sudo chown "$USER" "$WORK" 2>/dev/null
+# Ordner anlegen und dem aktuellen Benutzer geben (auch Reste eines frueheren root-Laufs)
+mkdir -p "$WORK" 2>/dev/null || sudo mkdir -p "$WORK"
+if [ ! -w "$WORK" ] || [ -n "$(find "$WORK" -maxdepth 3 ! -user "$(id -un)" -print -quit 2>/dev/null)" ]; then
+  sudo chown -R "$(id -un):$(id -gn)" "$WORK" || echo "chown fehlgeschlagen"
+fi
 cd "$WORK" || { echo "Kein Zugriff auf $WORK (Laufwerk eingehaengt und beschreibbar?)"; exit 1; }
 echo "Arbeitsordner: $WORK"
 
@@ -102,7 +106,7 @@ FREE_GB=$(df -BG --output=avail "$WORK" | tail -1 | tr -dc 0-9)
 say "3/4 GachaHub laden"
 TAG="${TAG:-$(curl -fsSL "https://api.github.com/repos/Poppey2001/gachahub/releases?per_page=1" | python3 -c 'import json,sys;print(json.load(sys.stdin)[0]["tag_name"])')}"
 echo "Version: $TAG"
-curl -fL -o gachahub.tar.gz "https://github.com/Poppey2001/gachahub/releases/download/$TAG/gachahub-linux-x86_64.tar.gz" || exit 1
+rm -f gachahub.tar.gz; curl -fL -o gachahub.tar.gz "https://github.com/Poppey2001/gachahub/releases/download/$TAG/gachahub-linux-x86_64.tar.gz" || exit 1
 rm -rf bin && mkdir bin && tar -xzf gachahub.tar.gz -C bin
 BIN=$(find bin -type f -name gachahub | head -1)
 [ -z "$BIN" ] && { echo "gachahub-Programm im Archiv nicht gefunden"; exit 1; }
