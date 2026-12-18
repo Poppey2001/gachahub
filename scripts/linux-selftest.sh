@@ -14,7 +14,7 @@ set -u
 GAMES=("$@")
 # Standard: ALLE Spiele nacheinander (jedes wird danach geloescht). Einzelne: IDs als Parameter.
 [ ${#GAMES[@]} -eq 0 ] && GAMES=(all)
-[ "${GAMES[0]}" = all ] && GAMES=(gfl2 wuwa genshin hsr pgr tof nte endfield reverse1999 snowbreak arknights zzz hi3)
+[ "${GAMES[0]}" = all ] && GAMES=(gfl2 wuwa genshin hsr pgr tof nte endfield reverse1999 snowbreak arknights zzz hi3 silverpalace)
 say() { printf '\n== %s\n' "$*"; }
 if [ "$(id -u)" = 0 ] && [ "${ALLOW_ROOT:-0}" != 1 ]; then
   echo "Bitte NICHT als root starten (Proton/umu laufen als root oft nicht, alle Spiele enden dann mit Code 1)."

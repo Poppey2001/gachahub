@@ -108,6 +108,95 @@ pub fn selftest(game_id: &str, folder: Option<&str>) -> Result<String, String> {
                 }
             })
         };
+        // Games that only start through the publisher's launcher (Silver Palace):
+        // unpack the launcher, install WebView2, start it – there is no game download.
+        let reg = gachahub_core::games::GameRegistry::builtin();
+        if let Some(g) = reg
+            .games
+            .iter()
+            .find(|g| g.id == game_id && !g.launch_via.is_empty() && !g.official_launchers.is_empty())
+        {
+            let prefix = dir.join("prefix");
+            let installer = gachahub_core::official::download_installer(
+                &g.official_launchers[0],
+                &dir.join("installer"),
+                |_, _| {},
+            )
+            .await?;
+            say(format!("Installer: {}", installer.display()));
+            let launcher_exe = tokio::task::block_in_place(|| {
+                gachahub_core::official::unpack_launcher(&installer, &g.launch_via, &prefix)
+            })?;
+            say(format!("Launcher entpackt: {}", launcher_exe.display()));
+            if gachahub_core::webview2::needed(game_id, None) {
+                let wv = tokio::task::block_in_place(gachahub_core::webview2::installer_blocking)?;
+                let env = std::collections::HashMap::new();
+                let (_, mut c) = launcher::launch_exe(
+                    game_id,
+                    &wv.to_string_lossy(),
+                    "auto",
+                    "",
+                    "",
+                    &prefix.to_string_lossy(),
+                    gachahub_core::webview2::install_args(),
+                    env,
+                    false,
+                    false,
+                    false,
+                    false,
+                )?;
+                let t = std::time::Instant::now();
+                while c.try_wait().ok().flatten().is_none() && t.elapsed() < Duration::from_secs(900) {
+                    tokio::time::sleep(Duration::from_secs(2)).await;
+                }
+                say(format!(
+                    "WebView2 installiert: {}",
+                    gachahub_core::webview2::installed(&prefix)
+                ));
+            }
+            let log_dir = dir.join("proton-logs");
+            let _ = std::fs::create_dir_all(&log_dir);
+            let mut env = std::collections::HashMap::new();
+            env.insert("PROTON_LOG".to_string(), "1".to_string());
+            env.insert("PROTON_LOG_DIR".to_string(), log_dir.to_string_lossy().into_owned());
+            unsafe { std::env::set_var("GACHAHUB_LAUNCH_LOG", dir.join("umu-output.txt")) };
+            let (res, mut child) = launcher::launch_exe(
+                game_id,
+                &launcher_exe.to_string_lossy(),
+                "auto",
+                "",
+                "",
+                &prefix.to_string_lossy(),
+                g.launch_via_args.clone(),
+                env,
+                false,
+                false,
+                false,
+                false,
+            )?;
+            say(format!("Start: {}", res.command_preview));
+            for secs in [30u64, 60, 90] {
+                tokio::time::sleep(Duration::from_secs(30)).await;
+                let up = std::process::Command::new("pgrep")
+                    .args(["-f", "SilverPalace"])
+                    .output()
+                    .is_ok_and(|o| o.status.success());
+                say(format!(
+                    "nach {secs}s: Launcher läuft={up}, Wrapper beendet={:?}",
+                    child.try_wait().ok().flatten().map(|s| s.code())
+                ));
+            }
+            let _ = child.kill();
+            let _ = std::process::Command::new("pkill").args(["-f", "SilverPalace"]).status();
+            if let Ok(t) = std::fs::read_to_string(dir.join("umu-output.txt")) {
+                say("--- umu-Ausgabe (letzte Zeilen) ---".into());
+                for l in t.lines().rev().take(40).collect::<Vec<_>>().into_iter().rev() {
+                    say(l.chars().take(220).collect());
+                }
+            }
+            say("Hinweis: nur der Launcher wird geprüft; das Spiel selbst lädt man darin.".into());
+            return Ok(());
+        }
         let opts = download_manager::DownloadOptions::default();
         let job = download_manager::start(
             sink,
