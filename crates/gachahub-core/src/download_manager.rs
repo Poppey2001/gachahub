@@ -160,6 +160,8 @@ struct Tracker {
     done: AtomicU64,
     total: AtomicU64,
     limiter: Option<RateLimiter>,
+    /// Files the CDN refuses for good (HTTP 403/404): the install finishes without them.
+    refused: Mutex<Vec<String>>,
 }
 
 impl Tracker {
@@ -626,6 +628,7 @@ pub async fn start(
             .bandwidth_limit_mbps
             .filter(|m| *m > 0)
             .map(RateLimiter::new),
+        refused: Mutex::new(Vec::new()),
     });
 
     tokio::spawn(async move {
@@ -655,17 +658,30 @@ pub async fn start(
         sleep(Duration::from_millis(300)).await; // let the ticker finish
 
         match result {
-            Ok(()) => tracker.update(|job| {
-                job.phase = "ready".into();
-                job.progress = 1.0;
-                job.downloaded_bytes = job.total_bytes;
-                job.speed_bytes = 0;
-                job.message = Some(format!(
-                    "{} {}",
-                    game_ready_message(opts.kind),
-                    job.version.clone().unwrap_or_default()
-                ));
-            }),
+            Ok(()) => {
+                let refused = tracker.refused.lock().map(|r| r.clone()).unwrap_or_default();
+                tracker.update(|job| {
+                    job.phase = "ready".into();
+                    job.progress = 1.0;
+                    job.downloaded_bytes = job.total_bytes;
+                    job.speed_bytes = 0;
+                    job.message = Some(if refused.is_empty() {
+                        format!(
+                            "{} {}",
+                            game_ready_message(opts.kind),
+                            job.version.clone().unwrap_or_default()
+                        )
+                    } else {
+                        format!(
+                            "{} {} – {} file(s) are refused by the publisher's server and were skipped: {}",
+                            game_ready_message(opts.kind),
+                            job.version.clone().unwrap_or_default(),
+                            refused.len(),
+                            refused.join(", ")
+                        )
+                    });
+                })
+            }
             Err(error) => tracker.update(|job| {
                 job.phase = if error == CANCELLED {
                     "cancelled".into()
@@ -1061,7 +1077,17 @@ async fn run_files(
             );
             let root = root.to_path_buf();
             async move {
-                plain_file(&client, &tracker, &file, &root, &index, verify).await?;
+                match plain_file(&client, &tracker, &file, &root, &index, verify).await {
+                    Ok(()) => {}
+                    // the CDN lists this file but refuses it for good: keep installing the rest
+                    Err(e) if e.contains("403 Forbidden") || e.contains("404 Not Found") => {
+                        if let Ok(mut r) = tracker.refused.lock() {
+                            r.push(file.dest.clone());
+                        }
+                        tracker.add(file.size);
+                    }
+                    Err(e) => return Err(e),
+                }
                 if processed.fetch_add(1, Ordering::Relaxed) % 200 == 199 {
                     save_index(&root, &index).await;
                 }
@@ -1700,6 +1726,7 @@ mod tests {
             done: AtomicU64::new(0),
             total: AtomicU64::new(0),
             limiter: None,
+            refused: Mutex::new(Vec::new()),
         };
         let out = dir.join("out");
         extract_packages(&parts, &out, &tracker).unwrap();
@@ -1802,6 +1829,7 @@ mod tests {
             done: AtomicU64::new(0),
             total: AtomicU64::new(0),
             limiter: None,
+            refused: Mutex::new(Vec::new()),
         })
     }
 

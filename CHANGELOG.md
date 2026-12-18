@@ -21,6 +21,12 @@
   Anti-Cheat-Treiber (`HoYoKProtect.sys`) ab; GFL2 und NTE beenden sich bei Teil-Installs (nicht aussagekräftig,
   NTE hat zudem Anti-Cheat); Genshin/HSR/Endfield/ToF/R1999 sind für den CI-Runner (~114 GB frei) zu groß und
   daher dort nicht komplett getestet.
+- **Echter Linux-Test (Fedora-VM, volle Installationen, 90 s beobachtet):** Genshin, ZZZ, Arknights und Tower of Fantasy
+  laufen stabil; GFL2 braucht unter Fedora `compat-ffmpeg4` (H.264); Star Rail/HI3 scheitern am Anti-Cheat-Treiber;
+  Wuthering Waves/Endfield/NTE/PGR/Reverse: 1999 beenden sich (Anti-Cheat bzw. Exit-Code 222, Ursache offen).
+  Stand pro Spiel in der README. Test-Skript: `scripts/linux-selftest.sh`.
+- **Downloads robuster:** Abbrüche mitten in großen Dateien werden fortgesetzt statt gezählt; bei 403/429/5xx wird länger
+  gewartet; Dateien, die das CDN dauerhaft verweigert (Snowbreak: eine Patchdatei), brechen die Installation nicht mehr ab.
 - Neue CI-Prüfung „Linux game test“: lädt ein Spiel mit GachaHubs Downloader und startet es unter Proton.
 
 # GachaHub v0.21.2 — Silver Palace auf dem Steam Deck

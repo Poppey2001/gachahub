@@ -79,7 +79,7 @@ stabil läuft – nicht, ob man das Spiel spielen kann:
 | Star Rail, Honkai Impact 3rd | ok | beenden sich: Anti-Cheat-Treiber `HoYoKProtect.sys` lädt unter Wine nicht |
 | Wuthering Waves, Endfield | ok | beenden sich nach 30–60 s (Anti-Cheat-Kerneltreiber, u. a. `KeBugCheckEx`) |
 | NTE, PGR, Reverse: 1999 | ok | beenden sich innerhalb von 30 s mit Exit-Code 222, Ursache noch ungeklärt |
-| Snowbreak | Abbruch bei 92 % (eine Datei liefert HTTP 403) | ungetestet |
+| Snowbreak | ok bis auf eine 2,2-GB-Patchdatei, die das CDN des Herstellers mit HTTP 403 verweigert (GachaHub überspringt sie jetzt und meldet es) | ungetestet |
 | Blue Archive, Limbus Company | über Steam | wie die Steam-Version |
 | Silver Palace | offizieller Launcher (entpackt) + WebView2 | Launcher öffnet sich unter Proton (CI), Spiel ungetestet |
 
