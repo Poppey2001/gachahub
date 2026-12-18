@@ -77,10 +77,6 @@ pub fn selftest(game_id: &str, folder: Option<&str>) -> Result<String, String> {
     use gachahub_core::{download_manager, install, launcher, umu, CoreEvent, EventSink};
     use std::sync::{Arc, Mutex};
     use std::time::Duration;
-    let rt = tokio::runtime::Builder::new_multi_thread()
-        .enable_all()
-        .build()
-        .map_err(|e| e.to_string())?;
     let mut report = String::new();
     let mut say = |line: String| {
         println!("{line}");
@@ -93,6 +89,12 @@ pub fn selftest(game_id: &str, folder: Option<&str>) -> Result<String, String> {
             std::env::var("HOME").unwrap_or_else(|_| ".".into())
         )
     }));
+    // set before the runtime starts its worker threads (set_var is not thread-safe)
+    unsafe { std::env::set_var("GACHAHUB_LAUNCH_LOG", dir.join("umu-output.txt")) };
+    let rt = tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()
+        .map_err(|e| e.to_string())?;
     let outcome: Result<(), String> = rt.block_on(async {
         let umu_run = match umu::find() {
             Some(p) => p,
@@ -149,17 +151,21 @@ pub fn selftest(game_id: &str, folder: Option<&str>) -> Result<String, String> {
                 while c.try_wait().ok().flatten().is_none() && t.elapsed() < Duration::from_secs(900) {
                     tokio::time::sleep(Duration::from_secs(2)).await;
                 }
-                say(format!(
-                    "WebView2 installiert: {}",
-                    gachahub_core::webview2::installed(&prefix)
-                ));
+                if c.try_wait().ok().flatten().is_none() {
+                    let _ = c.kill();
+                    say("WebView2-Installer nach 900 s abgebrochen".into());
+                }
+                let ok = gachahub_core::webview2::installed(&prefix);
+                say(format!("WebView2 installiert: {ok}"));
+                if !ok {
+                    return Err("WebView2 konnte nicht installiert werden".into());
+                }
             }
             let log_dir = dir.join("proton-logs");
             let _ = std::fs::create_dir_all(&log_dir);
             let mut env = std::collections::HashMap::new();
             env.insert("PROTON_LOG".to_string(), "1".to_string());
             env.insert("PROTON_LOG_DIR".to_string(), log_dir.to_string_lossy().into_owned());
-            unsafe { std::env::set_var("GACHAHUB_LAUNCH_LOG", dir.join("umu-output.txt")) };
             let (res, mut child) = launcher::launch_exe(
                 game_id,
                 &launcher_exe.to_string_lossy(),
@@ -236,7 +242,6 @@ pub fn selftest(game_id: &str, folder: Option<&str>) -> Result<String, String> {
         );
         let prefix = dir.join("prefix");
         // keep umu/Proton's own messages for the report
-        unsafe { std::env::set_var("GACHAHUB_LAUNCH_LOG", dir.join("umu-output.txt")) };
         let (res, mut child) = launcher::launch_exe(
             game_id,
             &exe.to_string_lossy(),

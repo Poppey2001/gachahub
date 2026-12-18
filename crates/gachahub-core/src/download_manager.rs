@@ -1077,17 +1077,7 @@ async fn run_files(
             );
             let root = root.to_path_buf();
             async move {
-                match plain_file(&client, &tracker, &file, &root, &index, verify).await {
-                    Ok(()) => {}
-                    // the CDN lists this file but refuses it for good: keep installing the rest
-                    Err(e) if e.contains("403 Forbidden") || e.contains("404 Not Found") => {
-                        if let Ok(mut r) = tracker.refused.lock() {
-                            r.push(file.dest.clone());
-                        }
-                        tracker.add(file.size);
-                    }
-                    Err(e) => return Err(e),
-                }
+                plain_file(&client, &tracker, &file, &root, &index, verify).await?;
                 if processed.fetch_add(1, Ordering::Relaxed) % 200 == 199 {
                     save_index(&root, &index).await;
                 }
@@ -1149,6 +1139,13 @@ async fn run_gf2(
     tokio::task::spawn_blocking(move || sunborn::write_local_manifest(&root, &build))
         .await
         .map_err(|e| format!("manifest task failed: {e}"))?
+}
+
+/// Only patch paks (`…/Patch_*.pak`) may be skipped when the CDN refuses them; the
+/// game exe and the base build must always arrive.
+pub(crate) fn refusable(dest: &str) -> bool {
+    let name = dest.rsplit('/').next().unwrap_or(dest);
+    name.starts_with("Patch_") && name.ends_with(".pak")
 }
 
 async fn plain_file(
@@ -1217,7 +1214,18 @@ async fn plain_file(
                     .iter()
                     .any(|c| e.contains(c));
                 let limit = if throttled { 12 } else { MAX_RETRIES + 3 };
-                if failures >= limit {
+                // a 404 never gets better: do not wait through all retries
+                let not_found = e.contains("(404 Not Found)");
+                if failures >= limit || not_found {
+                    // The CDN lists this optional patch file but refuses it for good and
+                    // nothing of it arrived: skip it instead of failing the whole install.
+                    if current == 0 && refusable(&file.dest) && (not_found || e.contains("(403 Forbidden)")) {
+                        if let Ok(mut r) = tracker.refused.lock() {
+                            r.push(file.dest.clone());
+                        }
+                        tracker.add(file.size);
+                        return Ok(());
+                    }
                     return Err(format!("download of {} failed: {e}", file.dest));
                 }
                 let wait = if throttled {
@@ -2036,6 +2044,35 @@ mod tests {
             std::fs::read(root.join("Client/Content/Paks/a.pak")).unwrap(),
             pak
         );
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[tokio::test]
+    async fn refused_patch_pak_is_skipped_but_not_the_exe() {
+        let exe = b"MZ exe".to_vec();
+        let mut served = HashMap::new();
+        served.insert("/res/Game.exe".to_string(), exe.clone());
+        let base = serve(served).await;
+        let mk = |dest: &str, data: &[u8]| crate::kuro::KuroFile {
+            dest: dest.into(),
+            url: format!("{base}/res/{dest}"),
+            size: data.len() as u64,
+            md5: format!("{:x}", md5::compute(data)),
+            range: None,
+        };
+        let root = std::env::temp_dir().join(format!("gachahub-refused-{}", Uuid::new_v4()));
+        std::fs::create_dir_all(&root).unwrap();
+        let opts = DownloadOptions::default();
+        // a refused Patch_*.pak is skipped and listed
+        let t = tracker();
+        let files = vec![mk("Game.exe", &exe), mk("Paks/Patch_1_P.pak", b"gone")];
+        run_files(&t, &files, &root, &opts).await.unwrap();
+        assert_eq!(t.refused.lock().unwrap().as_slice(), ["Paks/Patch_1_P.pak"]);
+        assert!(root.join("Game.exe").is_file());
+        assert_eq!(t.done.load(Ordering::Relaxed), t.total.load(Ordering::Relaxed));
+        // a missing exe fails the install
+        let files = vec![mk("Missing.exe", b"x")];
+        assert!(run_files(&tracker(), &files, &root, &opts).await.is_err());
         let _ = std::fs::remove_dir_all(&root);
     }
 
